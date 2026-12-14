@@ -1,0 +1,86 @@
+// Calcul des cycles et de la fourchette des prochaines règles (section 5).
+import { addDays, diffDays, type CivilDate } from './dates.ts';
+import type { TypeProfil } from './profile.ts';
+
+export type Periode = { id?: string; date_debut: CivilDate; date_fin: CivilDate | null; en_cours?: boolean };
+
+export const CYCLE_MIN = 15;
+export const CYCLE_MAX = 90;
+export const CYCLES_RETENUS = 6;
+
+export type Cycle = { debut: CivilDate; fin: CivilDate; duree: number; valide: boolean };
+
+export function sortPeriods(periods: Periode[]): Periode[] {
+  return [...periods].sort((a, b) => diffDays(b.date_debut, a.date_debut));
+}
+
+/** Un cycle va du premier jour de règles au jour précédant les règles suivantes. */
+export function cyclesFrom(periods: Periode[]): Cycle[] {
+  const p = sortPeriods(periods);
+  const out: Cycle[] = [];
+  for (let i = 0; i + 1 < p.length; i++) {
+    const duree = diffDays(p[i].date_debut, p[i + 1].date_debut);
+    out.push({ debut: p[i].date_debut, fin: addDays(p[i + 1].date_debut, -1), duree, valide: duree >= CYCLE_MIN && duree <= CYCLE_MAX });
+  }
+  return out;
+}
+
+/** Durée des règles en jours ; une période en cours compte jusqu'à aujourd'hui. */
+export function periodLength(p: Periode, today: CivilDate): number {
+  const end = p.date_fin ?? today;
+  return diffDays(p.date_debut, end) + 1;
+}
+
+export function cycleDay(periods: Periode[], today: CivilDate): number | null {
+  const p = sortPeriods(periods);
+  if (!p.length) return null;
+  const n = diffDays(p[p.length - 1].date_debut, today) + 1;
+  return n >= 1 ? n : null;
+}
+
+export type Forecast =
+  | { status: 'aucune'; raison: 'pas_assez_de_cycles'; cyclesValides: number; cyclesExclus: Cycle[] }
+  | {
+      status: 'ok';
+      debut: CivilDate;
+      fin: CivilDate;
+      centre: CivilDate;
+      moyenne: number;
+      demiLargeur: number;
+      cyclesUtilises: number;
+      peuFiable: boolean;
+      cyclesExclus: Cycle[];
+    };
+
+export function forecastNextPeriod(periods: Periode[], profil: TypeProfil): Forecast {
+  const all = cyclesFrom(periods);
+  const exclus = all.filter((c) => !c.valide);
+  const valides = all.filter((c) => c.valide).slice(-CYCLES_RETENUS);
+  if (valides.length < 2) return { status: 'aucune', raison: 'pas_assez_de_cycles', cyclesValides: valides.length, cyclesExclus: exclus };
+
+  const durees = valides.map((c) => c.duree);
+  const moyenne = durees.reduce((a, b) => a + b, 0) / durees.length;
+  const ecartType = Math.sqrt(durees.reduce((a, d) => a + (d - moyenne) ** 2, 0) / durees.length);
+  const minimum = profil === 'adolescente' ? 4 : 2;
+  const demiLargeur = Math.min(7, Math.max(minimum, Math.round(ecartType)));
+  const last = sortPeriods(periods).at(-1)!;
+  const centre = addDays(last.date_debut, Math.round(moyenne));
+  return {
+    status: 'ok',
+    centre,
+    debut: addDays(centre, -demiLargeur),
+    fin: addDays(centre, demiLargeur),
+    moyenne,
+    demiLargeur,
+    cyclesUtilises: valides.length,
+    peuFiable: Math.max(...durees) - Math.min(...durees) > 10,
+    cyclesExclus: exclus,
+  };
+}
+
+/** Une période chevauche-t-elle une autre ? (refusé à la saisie) */
+export function overlaps(a: Periode, b: Periode, today: CivilDate): boolean {
+  const aEnd = a.date_fin ?? today;
+  const bEnd = b.date_fin ?? today;
+  return diffDays(a.date_debut, bEnd) >= 0 && diffDays(b.date_debut, aEnd) >= 0;
+}

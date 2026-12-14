@@ -16,7 +16,7 @@ export const ARGON2_PRESETS: { label: string; params: Argon2Params }[] = [
 
 export type PinRecord = { v: 1; salt: string; hash: string } & Argon2Params;
 
-export const PIN_MIN_LENGTH = 4;
+export const PIN_MIN_LENGTH = 6;
 export const PIN_MAX_LENGTH = 8;
 
 export function validatePinFormat(pin: string): string | null {

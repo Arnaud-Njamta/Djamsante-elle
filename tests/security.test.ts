@@ -30,19 +30,19 @@ test('SEC-01 : une clé corrompue dans le coffre est refusée', async () => {
 });
 
 test('SEC-02 : format du PIN', () => {
-  assert.equal(validatePinFormat('2580'), null);
-  assert.match(validatePinFormat('12a4')!, /chiffres/);
-  assert.match(validatePinFormat('123')!, /entre/);
-  assert.match(validatePinFormat('0000')!, /répété/);
+  assert.equal(validatePinFormat('258046'), null);
+  assert.match(validatePinFormat('12a456')!, /chiffres/);
+  assert.match(validatePinFormat('12345')!, /entre/);
+  assert.match(validatePinFormat('000000')!, /répété/);
 });
 
 test('SEC-02 : le PIN est stocké sous forme d’empreinte Argon2id salée, jamais en clair', async () => {
-  const r1 = await hashPin('2580', nodeRandom, FAST_ARGON2);
-  const r2 = await hashPin('2580', nodeRandom, FAST_ARGON2);
-  assert.ok(!JSON.stringify(r1).includes('2580'));
+  const r1 = await hashPin('258046', nodeRandom, FAST_ARGON2);
+  const r2 = await hashPin('258046', nodeRandom, FAST_ARGON2);
+  assert.ok(!JSON.stringify(r1).includes('258046'));
   assert.notEqual(r1.hash, r2.hash, 'deux sels différents donnent deux empreintes différentes');
-  assert.equal(await verifyPin('2580', r1), true);
-  assert.equal(await verifyPin('2581', r1), false);
+  assert.equal(await verifyPin('258046', r1), true);
+  assert.equal(await verifyPin('258047', r1), false);
 });
 
 test('SEC-03 : calendrier des attentes après erreurs', () => {
@@ -62,32 +62,32 @@ test('SEC-03 : la porte refuse les essais pendant l’attente et garde le compte
   const store = new MemorySecretStore();
   const clock = new FakeClock();
   const guard = new PinGuard(store, nodeRandom, { now: clock.now, params: FAST_ARGON2 });
-  assert.deepEqual(await guard.unlock('1357'), { status: 'no-pin' });
-  await guard.setPin('1357');
+  assert.deepEqual(await guard.unlock('135792'), { status: 'no-pin' });
+  await guard.setPin('135792');
 
-  for (let i = 1; i <= 4; i++) assert.deepEqual(await guard.unlock('0001'), { status: 'wrong', failures: i, waitMs: 0 });
-  assert.deepEqual(await guard.unlock('0001'), { status: 'wrong', failures: 5, waitMs: 30_000 });
+  for (let i = 1; i <= 4; i++) assert.deepEqual(await guard.unlock('000123'), { status: 'wrong', failures: i, waitMs: 0 });
+  assert.deepEqual(await guard.unlock('000123'), { status: 'wrong', failures: 5, waitMs: 30_000 });
 
   // Même le bon code est refusé pendant l'attente.
-  const locked = await guard.unlock('1357');
+  const locked = await guard.unlock('135792');
   assert.equal(locked.status, 'locked');
 
   // Une nouvelle instance (application relancée) relit le compteur.
   const reborn = new PinGuard(store, nodeRandom, { now: clock.now, params: FAST_ARGON2 });
-  assert.equal((await reborn.unlock('1357')).status, 'locked');
+  assert.equal((await reborn.unlock('135792')).status, 'locked');
 
   clock.advance(30_000);
-  assert.deepEqual(await reborn.unlock('1357'), { status: 'ok' });
+  assert.deepEqual(await reborn.unlock('135792'), { status: 'ok' });
   assert.equal((await reborn.lockoutState()).failures, 0);
 });
 
 test('SEC-03 : option d’effacement à la 10e erreur', async () => {
   const clock = new FakeClock();
   const guard = new PinGuard(new MemorySecretStore(), nodeRandom, { now: clock.now, params: FAST_ARGON2, wipeOption: true });
-  await guard.setPin('1357');
+  await guard.setPin('135792');
   let last;
   for (let i = 0; i < 10; i++) {
-    last = await guard.unlock('0001');
+    last = await guard.unlock('000123');
     clock.advance(3_600_000);
   }
   assert.deepEqual(last, { status: 'wipe' });
