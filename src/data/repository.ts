@@ -1,0 +1,213 @@
+// Couche d'accès aux données : la seule porte vers la base. Elle sera rebranchée
+// sur l'API DjamSanté lors de l'intégration, sans toucher aux écrans.
+import type { SqlDb } from './sql.ts';
+import type { CivilDate } from '../domain/dates.ts';
+import { overlaps, type Periode } from '../domain/cycles.ts';
+import type { PremieresRegles, TypeProfil } from '../domain/profile.ts';
+import type { EffetActivites, Flux, JourFlux, Ressenti, Signal, Symptome } from '../domain/signals.ts';
+
+export type Profil = {
+  id: string;
+  pseudo: string | null;
+  annee_naissance: number | null;
+  premieres_regles: PremieresRegles | null;
+  type_profil: TypeProfil;
+  regularite: string | null;
+  douleurs: string | null;
+  sujet_interet: string | null;
+  langue: 'fr' | 'en';
+  theme: 'systeme' | 'clair' | 'sombre';
+  mode_discret: boolean;
+};
+
+export type PeriodeRow = Periode & { id: string };
+
+export type RessentiComplet = Ressenti & {
+  id?: string;
+  localisations?: string[];
+  humeur?: string | null;
+  energie?: string | null;
+  sommeil?: string | null;
+  note?: string | null;
+};
+
+type Deps = { db: SqlDb; uuid: () => string; nowUtc?: () => string; today: () => CivilDate };
+
+export class Repository {
+  private readonly db: SqlDb;
+  private readonly uuid: () => string;
+  private readonly nowUtc: () => string;
+  private readonly today: () => CivilDate;
+
+  constructor(deps: Deps) {
+    this.db = deps.db;
+    this.uuid = deps.uuid;
+    this.nowUtc = deps.nowUtc ?? (() => new Date().toISOString());
+    this.today = deps.today;
+  }
+
+  // --- Profil (une seule ligne) ---
+  async getProfil(): Promise<Profil | null> {
+    const [row] = await this.db.all<Omit<Profil, 'mode_discret'> & { mode_discret: number }>('SELECT * FROM profil LIMIT 1;');
+    return row ? { ...row, mode_discret: !!row.mode_discret } : null;
+  }
+
+  async saveProfil(p: Omit<Profil, 'id'>): Promise<Profil> {
+    const existing = await this.getProfil();
+    const now = this.nowUtc();
+    const v = [p.pseudo, p.annee_naissance, p.premieres_regles, p.type_profil, p.regularite, p.douleurs, p.sujet_interet, p.langue, p.theme, p.mode_discret ? 1 : 0];
+    if (existing) {
+      await this.db.run(
+        `UPDATE profil SET pseudo=?, annee_naissance=?, premieres_regles=?, type_profil=?, regularite=?, douleurs=?, sujet_interet=?, langue=?, theme=?, mode_discret=?, modifie_le=? WHERE id=?;`,
+        [...v, now, existing.id],
+      );
+      return { ...p, id: existing.id };
+    }
+    const id = this.uuid();
+    await this.db.run(
+      `INSERT INTO profil (pseudo, annee_naissance, premieres_regles, type_profil, regularite, douleurs, sujet_interet, langue, theme, mode_discret, id, cree_le, modifie_le) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?);`,
+      [...v, id, now, now],
+    );
+    return { ...p, id };
+  }
+
+  // --- Périodes de règles ---
+  async listPeriodes(): Promise<PeriodeRow[]> {
+    const rows = await this.db.all<{ id: string; date_debut: string; date_fin: string | null; en_cours: number }>(
+      'SELECT id, date_debut, date_fin, en_cours FROM periode_regles ORDER BY date_debut;',
+    );
+    return rows.map((r) => ({ ...r, en_cours: !!r.en_cours }));
+  }
+
+  /** Refuse une période qui en chevauche une autre, ou une fin avant le début. */
+  async savePeriode(p: { id?: string; date_debut: CivilDate; date_fin: CivilDate | null }): Promise<PeriodeRow> {
+    if (p.date_fin && p.date_fin < p.date_debut) throw new Error('fin_avant_debut');
+    if (p.date_debut > this.today()) throw new Error('date_future');
+    const others = (await this.listPeriodes()).filter((o) => o.id !== p.id);
+    if (others.some((o) => overlaps(o, p, this.today()))) throw new Error('chevauchement');
+    const now = this.nowUtc();
+    const en_cours = p.date_fin === null ? 1 : 0;
+    if (p.id) {
+      await this.db.run('UPDATE periode_regles SET date_debut=?, date_fin=?, en_cours=?, modifie_le=? WHERE id=?;', [p.date_debut, p.date_fin, en_cours, now, p.id]);
+      return { id: p.id, date_debut: p.date_debut, date_fin: p.date_fin, en_cours: !!en_cours };
+    }
+    const id = this.uuid();
+    await this.db.run('INSERT INTO periode_regles (id, date_debut, date_fin, en_cours, cree_le, modifie_le) VALUES (?,?,?,?,?,?);', [id, p.date_debut, p.date_fin, en_cours, now, now]);
+    return { id, date_debut: p.date_debut, date_fin: p.date_fin, en_cours: !!en_cours };
+  }
+
+  async deletePeriode(id: string) {
+    await this.db.run('DELETE FROM periode_regles WHERE id=?;', [id]);
+  }
+
+  // --- Flux ---
+  async listFlux(): Promise<JourFlux[]> {
+    return this.db.all<JourFlux>('SELECT date, flux FROM jour_flux ORDER BY date;');
+  }
+
+  async setFlux(date: CivilDate, flux: Flux | null) {
+    if (flux === null) return this.db.run('DELETE FROM jour_flux WHERE date=?;', [date]);
+    const now = this.nowUtc();
+    await this.db.run(
+      'INSERT INTO jour_flux (id, date, flux, cree_le, modifie_le) VALUES (?,?,?,?,?) ON CONFLICT(date) DO UPDATE SET flux=excluded.flux, modifie_le=excluded.modifie_le;',
+      [this.uuid(), date, flux, now, now],
+    );
+  }
+
+  // --- Ressentis (un par jour) ---
+  async listRessentis(): Promise<RessentiComplet[]> {
+    const rows = await this.db.all<Record<string, string | number | null>>('SELECT * FROM ressenti ORDER BY date;');
+    return rows.map((r) => ({
+      id: r.id as string,
+      date: r.date as string,
+      douleur: r.douleur as number | null,
+      localisations: JSON.parse(r.localisations as string),
+      humeur: r.humeur as string | null,
+      energie: r.energie as string | null,
+      sommeil: r.sommeil as string | null,
+      symptomes: JSON.parse(r.symptomes as string) as Symptome[],
+      effet_activites: r.effet_activites as EffetActivites | null,
+      note: r.note as string | null,
+    }));
+  }
+
+  async saveRessenti(r: RessentiComplet) {
+    if (r.douleur != null && (r.douleur < 0 || r.douleur > 10)) throw new Error('douleur_hors_limites');
+    if (r.note && r.note.length > 300) throw new Error('note_trop_longue');
+    const now = this.nowUtc();
+    await this.db.run(
+      `INSERT INTO ressenti (id, date, douleur, localisations, humeur, energie, sommeil, symptomes, effet_activites, note, cree_le, modifie_le)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+       ON CONFLICT(date) DO UPDATE SET douleur=excluded.douleur, localisations=excluded.localisations, humeur=excluded.humeur,
+         energie=excluded.energie, sommeil=excluded.sommeil, symptomes=excluded.symptomes, effet_activites=excluded.effet_activites,
+         note=excluded.note, modifie_le=excluded.modifie_le;`,
+      [
+        this.uuid(),
+        r.date,
+        r.douleur ?? null,
+        JSON.stringify(r.localisations ?? []),
+        r.humeur ?? null,
+        r.energie ?? null,
+        r.sommeil ?? null,
+        JSON.stringify(r.symptomes ?? []),
+        r.effet_activites ?? null,
+        r.note ?? null,
+        now,
+        now,
+      ],
+    );
+  }
+
+  async deleteRessenti(date: CivilDate) {
+    await this.db.run('DELETE FROM ressenti WHERE date=?;', [date]);
+  }
+
+  // --- Consentements (historique conservé : on ajoute, on ne modifie pas) ---
+  async setConsent(type: 'ia' | 'ia_suivi' | 'sauvegarde' | 'parental' | 'statistiques', accorde: boolean) {
+    const now = this.nowUtc();
+    await this.db.run('INSERT INTO consentement (id, type, accorde, date, cree_le, modifie_le) VALUES (?,?,?,?,?,?);', [this.uuid(), type, accorde ? 1 : 0, now, now, now]);
+  }
+
+  async consents(): Promise<Record<string, boolean>> {
+    const rows = await this.db.all<{ type: string; accorde: number }>(
+      'SELECT type, accorde FROM consentement c WHERE rowid = (SELECT max(rowid) FROM consentement WHERE type = c.type) ORDER BY type;',
+    );
+    return Object.fromEntries(rows.map((r) => [r.type, !!r.accorde]));
+  }
+
+  // --- Signaux déjà montrés ---
+  async recordSignals(signals: Signal[]): Promise<Signal[]> {
+    const now = this.nowUtc();
+    const fresh: Signal[] = [];
+    for (const s of signals) {
+      const before = await this.db.all<{ n: number }>('SELECT count(*) AS n FROM signal WHERE type=? AND date_detection=?;', [s.code, s.date]);
+      if (before[0].n === 0) {
+        await this.db.run('INSERT INTO signal (id, type, niveau, version_regles, date_detection, cree_le, modifie_le) VALUES (?,?,?,?,?,?,?);', [
+          this.uuid(),
+          s.code,
+          s.niveau,
+          s.version,
+          s.date,
+          now,
+          now,
+        ]);
+        fresh.push(s);
+      }
+    }
+    return fresh;
+  }
+
+  /** Export de toutes les données (F10.5). */
+  async exportAll() {
+    return {
+      format: 'djamsante-femme/export/v1',
+      exporte_le: this.nowUtc(),
+      profil: await this.getProfil(),
+      periodes: await this.listPeriodes(),
+      flux: await this.listFlux(),
+      ressentis: await this.listRessentis(),
+      consentements: await this.db.all('SELECT type, accorde, date FROM consentement ORDER BY date;'),
+      signaux: await this.db.all('SELECT type, niveau, version_regles, date_detection, vu_le FROM signal ORDER BY date_detection;'),
+    };
+  }
+}
