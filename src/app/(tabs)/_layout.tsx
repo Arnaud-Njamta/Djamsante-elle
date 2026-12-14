@@ -1,0 +1,28 @@
+import { Feather } from '@expo/vector-icons';
+import type { ComponentProps } from 'react';
+import type { ColorValue } from 'react-native';
+import { Tabs } from 'expo-router';
+import { useSession } from '../../state/session';
+import { font } from '../../ui/theme';
+
+export default function TabsLayout() {
+  const { t, palette: p } = useSession();
+  const icon = (name: ComponentProps<typeof Feather>['name']) => ({ color }: { color: ColorValue }) => <Feather name={name} size={22} color={typeof color === "string" ? color : undefined} />;
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: p.primary,
+        tabBarInactiveTintColor: p.muted,
+        tabBarStyle: { backgroundColor: p.surface, borderTopColor: p.line, minHeight: 64 },
+        tabBarLabelStyle: { fontFamily: font.bold, fontSize: 12 },
+      }}
+    >
+      <Tabs.Screen name="accueil" options={{ title: t.tabs.accueil, tabBarIcon: icon('home') }} />
+      <Tabs.Screen name="cycle" options={{ title: t.tabs.cycle, tabBarIcon: icon('calendar') }} />
+      <Tabs.Screen name="assistant" options={{ title: t.tabs.assistant, tabBarIcon: icon('message-circle') }} />
+      <Tabs.Screen name="apprendre" options={{ title: t.tabs.apprendre, tabBarIcon: icon('book-open') }} />
+      <Tabs.Screen name="profil" options={{ title: t.tabs.profil, tabBarIcon: icon('user') }} />
+    </Tabs>
+  );
+}

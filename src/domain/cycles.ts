@@ -2,6 +2,10 @@
 import { addDays, diffDays, type CivilDate } from './dates.ts';
 import type { TypeProfil } from './profile.ts';
 
+/**
+ * date_fin null + en_cours : règles en cours.
+ * date_fin null sans en_cours : fin non notée (ex. date donnée au questionnaire) ; la durée est alors inconnue.
+ */
 export type Periode = { id?: string; date_debut: CivilDate; date_fin: CivilDate | null; en_cours?: boolean };
 
 export const CYCLE_MIN = 15;
@@ -25,10 +29,26 @@ export function cyclesFrom(periods: Periode[]): Cycle[] {
   return out;
 }
 
-/** Durée des règles en jours ; une période en cours compte jusqu'à aujourd'hui. */
-export function periodLength(p: Periode, today: CivilDate): number {
+/** Durée des règles en jours ; une période en cours compte jusqu'à aujourd'hui ; null si la fin n'a pas été notée. */
+export function periodLength(p: Periode, today: CivilDate): number | null {
+  if (p.date_fin === null && !p.en_cours) return null;
   const end = p.date_fin ?? today;
   return diffDays(p.date_debut, end) + 1;
+}
+
+/** Dernier jour connu d'une période (début si la fin n'a pas été notée). */
+export function periodEnd(p: Periode, today: CivilDate): CivilDate {
+  if (p.date_fin) return p.date_fin;
+  return p.en_cours ? today : p.date_debut;
+}
+
+/** La période qui contient ce jour, s'il y en a une. */
+export function periodOn(periods: Periode[], day: CivilDate, today: CivilDate): Periode | undefined {
+  return periods.find((p) => diffDays(p.date_debut, day) >= 0 && diffDays(day, periodEnd(p, today)) >= 0);
+}
+
+export function ongoingPeriod(periods: Periode[]): Periode | undefined {
+  return periods.find((p) => p.en_cours && p.date_fin === null);
 }
 
 export function cycleDay(periods: Periode[], today: CivilDate): number | null {
@@ -80,7 +100,7 @@ export function forecastNextPeriod(periods: Periode[], profil: TypeProfil): Fore
 
 /** Une période chevauche-t-elle une autre ? (refusé à la saisie) */
 export function overlaps(a: Periode, b: Periode, today: CivilDate): boolean {
-  const aEnd = a.date_fin ?? today;
-  const bEnd = b.date_fin ?? today;
+  const aEnd = periodEnd(a, today);
+  const bEnd = periodEnd(b, today);
   return diffDays(a.date_debut, bEnd) >= 0 && diffDays(b.date_debut, aEnd) >= 0;
 }

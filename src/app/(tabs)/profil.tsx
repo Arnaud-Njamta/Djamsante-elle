@@ -1,0 +1,167 @@
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Alert, Share, TextInput, View } from 'react-native';
+import { classifyProfile, type PremieresRegles } from '../../domain/profile.ts';
+import type { Lang } from '../../i18n/index.ts';
+import { useSession } from '../../state/session';
+import { Button, Card, Choice, Divider, Note, Pill, Screen, ToggleRow, TopBar, Txt } from '../../ui/components';
+import { font, radius, type ThemePref } from '../../ui/theme';
+
+export default function Profil() {
+  const s = useSession();
+  const { t, palette: p, profil, repo } = s;
+  const pr = t.profil;
+  const [pseudo, setPseudo] = useState(profil?.pseudo ?? '');
+  const [year, setYear] = useState(profil?.annee_naissance ? String(profil.annee_naissance) : '');
+  const [premieres, setPremieres] = useState<PremieresRegles | null>(profil?.premieres_regles ?? null);
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    setPseudo(profil?.pseudo ?? '');
+    setYear(profil?.annee_naissance ? String(profil.annee_naissance) : '');
+    setPremieres(profil?.premieres_regles ?? null);
+  }, [profil]);
+
+  const saveProfil = async () => {
+    if (!profil) return;
+    const currentYear = new Date().getFullYear();
+    const y = /^\d{4}$/.test(year) && Number(year) <= currentYear - 7 && Number(year) >= currentYear - 100 ? Number(year) : null;
+    await s.saveProfil({
+      ...profil,
+      pseudo: pseudo.trim() || null,
+      annee_naissance: y,
+      premieres_regles: premieres,
+      // Une correction d'âge réapplique immédiatement la règle de classification (section 2).
+      type_profil: classifyProfile({ birthYear: y, premieresRegles: premieres, currentYear }),
+    });
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2000);
+  };
+
+  const exportData = async () => {
+    if (!repo) return;
+    const data = await repo.exportAll();
+    // Partage explicite par le menu du système, après une action de l'utilisatrice (F10.5).
+    await Share.share({ message: JSON.stringify(data, null, 2) });
+  };
+
+  const wipe = () =>
+    Alert.alert(pr.effacer1, pr.effacer1Texte, [
+      { text: t.common.annuler, style: 'cancel' },
+      {
+        text: t.common.continuer,
+        style: 'destructive',
+        onPress: () =>
+          Alert.alert(pr.effacer2, pr.effacer2Texte, [
+            { text: t.common.annuler, style: 'cancel' },
+            {
+              text: pr.effacerOui,
+              style: 'destructive',
+              onPress: async () => {
+                const ok = await s.wipe();
+                Alert.alert(ok ? pr.efface : pr.effaceIncomplet);
+                router.replace('/langue');
+              },
+            },
+          ]),
+      },
+    ]);
+
+  return (
+    <Screen header={<TopBar onHelp={() => router.push('/aide')} onQuickExit={s.unlocked ? s.quickExit : undefined} />}>
+      <Txt variant="eyebrow">{pr.eyebrow}</Txt>
+      <Txt variant="title">{pr.titre}</Txt>
+      <Txt variant="muted">{pr.sousTitre}</Txt>
+
+      {s.unlocked && profil ? (
+        <Card>
+          <Txt variant="h2">{pr.profil}</Txt>
+          <Pill label={pr.types[profil.type_profil]} tone="mint" />
+          <Txt variant="h3">{pr.pseudo}</Txt>
+          <TextInput
+            value={pseudo}
+            onChangeText={(v) => setPseudo(v.slice(0, 30))}
+            placeholder={pr.pseudoPlaceholder}
+            placeholderTextColor={p.muted}
+            accessibilityLabel={pr.pseudo}
+            style={{ borderWidth: 1, borderColor: p.line, borderRadius: radius.chip, padding: 14, fontFamily: font.regular, fontSize: 16, color: p.ink }}
+          />
+          <Txt variant="h3">{pr.anneeNaissance}</Txt>
+          <TextInput
+            value={year}
+            onChangeText={(v) => setYear(v.replace(/\D/g, '').slice(0, 4))}
+            keyboardType="number-pad"
+            accessibilityLabel={pr.anneeNaissance}
+            placeholder={t.questionnaire.agePlaceholder}
+            placeholderTextColor={p.muted}
+            style={{ borderWidth: 1, borderColor: p.line, borderRadius: radius.chip, padding: 14, fontFamily: font.regular, fontSize: 16, color: p.ink }}
+          />
+          <Txt variant="h3">{t.questionnaire.premieres}</Txt>
+          <Choice<PremieresRegles>
+            value={premieres}
+            onChange={setPremieres}
+            options={[
+              { value: 'oui', label: t.questionnaire.premieresOui },
+              { value: 'pas_encore', label: t.questionnaire.premieresPasEncore },
+              { value: 'ne_sait_pas', label: t.questionnaire.premieresNeSaitPas },
+            ]}
+          />
+          <Button label={saved ? pr.sauve : pr.sauver} icon="check" onPress={saveProfil} />
+        </Card>
+      ) : s.hasPin ? (
+        <Card>
+          <Txt variant="muted">{t.code.verrouille}</Txt>
+          <Button label={t.code.deverrouiller} icon="unlock" onPress={() => router.push('/accueil')} />
+        </Card>
+      ) : (
+        <Card>
+          <Txt variant="muted">{t.code.pasDeCode}</Txt>
+          <Button label={t.code.creer} icon="lock" onPress={() => router.push('/questionnaire')} />
+        </Card>
+      )}
+
+      <Card>
+        <Txt variant="h3">{pr.langue}</Txt>
+        <Choice<Lang> value={s.lang} onChange={(l) => s.setLang(l)} options={[{ value: 'fr', label: 'Français' }, { value: 'en', label: 'English' }]} />
+        <Txt variant="h3">{pr.theme}</Txt>
+        <Choice<ThemePref>
+          value={s.themePref}
+          onChange={(v) => s.setThemePref(v)}
+          options={[
+            { value: 'systeme', label: pr.themeSysteme },
+            { value: 'clair', label: pr.themeClair },
+            { value: 'sombre', label: pr.themeSombre },
+          ]}
+        />
+        <Divider />
+        <ToggleRow title={pr.discret} subtitle={pr.discretSous} value={s.discret} onChange={(v) => s.setDiscret(v)} />
+      </Card>
+
+      {s.unlocked ? (
+        <Card>
+          <Txt variant="h2">{pr.consentements}</Txt>
+          <ToggleRow title={pr.ia} subtitle={pr.iaSous} value={false} onChange={() => {}} disabled />
+          <ToggleRow title={pr.sauvegarde} subtitle={pr.sauvegardeSous} value={false} onChange={() => {}} disabled />
+        </Card>
+      ) : null}
+
+      <Card>
+        <Txt variant="h2">{pr.donnees}</Txt>
+        {s.unlocked ? (
+          <>
+            <Button label={pr.exporter} kind="secondary" icon="share" onPress={exportData} />
+            <Button label={pr.verrouiller} kind="secondary" icon="lock" onPress={s.lock} />
+          </>
+        ) : null}
+        {s.hasPin || s.accueil !== 'aucun' ? <Button label={pr.effacer} kind="danger" icon="trash-2" onPress={wipe} /> : null}
+        {s.unlocked && s.encrypted === false ? <Note tone="warning">{pr.nonChiffre}</Note> : null}
+      </Card>
+
+      {__DEV__ ? (
+        <View>
+          <Button label={pr.preuve} kind="ghost" icon="cpu" onPress={() => router.push('/preuve')} />
+        </View>
+      ) : null}
+    </Screen>
+  );
+}

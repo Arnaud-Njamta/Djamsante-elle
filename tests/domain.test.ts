@@ -55,6 +55,7 @@ test('cycles : durée, exclusion hors 15–90 jours, jour du cycle', () => {
   assert.equal(c[0].fin, '2026-01-28');
   assert.equal(cycleDay(p, p.at(-1)!.date_debut), 1);
   assert.equal(periodLength({ date_debut: '2026-12-10', date_fin: null, en_cours: true }, '2026-12-14'), 5);
+  assert.equal(periodLength({ date_debut: '2026-12-10', date_fin: null, en_cours: false }, '2026-12-14'), null, 'fin non notée : durée inconnue');
 });
 
 test('fourchette : rien avant 2 cycles valides', () => {
@@ -137,6 +138,13 @@ test('niveau 2 : règles longues (adolescente > 7 j, adulte > 8 j)', () => {
   assert.ok(!codes(evaluateSignals(base({ periodes: p8 }))).includes('regles_longues'));
   const p9 = [{ date_debut: '2026-12-01', date_fin: '2026-12-09' }];
   assert.ok(codes(evaluateSignals(base({ periodes: p9 }))).includes('regles_longues'));
+});
+
+test('fin non notée : pas d’alerte « règles longues », mais le début compte pour les cycles', () => {
+  const p = [{ date_debut: '2026-11-20', date_fin: null, en_cours: false }];
+  assert.deepEqual(codes(evaluateSignals(base({ periodes: p }))), []);
+  const ongoing = [{ date_debut: '2026-12-01', date_fin: null, en_cours: true }];
+  assert.ok(codes(evaluateSignals(base({ periodes: ongoing }))).includes('regles_longues'), 'règles « en cours » depuis 14 jours');
 });
 
 test('niveau 2 : cycles courts 3 fois de suite', () => {

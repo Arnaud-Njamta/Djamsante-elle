@@ -56,6 +56,9 @@ test('périodes : UUID, chevauchement, fin avant début et date future refusés'
     ['2026-11-01', '2026-11-05', false],
     ['2026-11-29', '2026-12-03', false],
   ]);
+  const unknownEnd = await repo.savePeriode({ date_debut: '2026-10-01', date_fin: null, en_cours: false });
+  assert.equal(unknownEnd.en_cours, false);
+  await repo.deletePeriode(unknownEnd.id);
   await repo.deletePeriode(a.id);
   assert.equal((await repo.listPeriodes()).length, 1);
 });

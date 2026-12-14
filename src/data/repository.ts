@@ -80,13 +80,15 @@ export class Repository {
   }
 
   /** Refuse une période qui en chevauche une autre, ou une fin avant le début. */
-  async savePeriode(p: { id?: string; date_debut: CivilDate; date_fin: CivilDate | null }): Promise<PeriodeRow> {
+  async savePeriode(p: { id?: string; date_debut: CivilDate; date_fin: CivilDate | null; en_cours?: boolean }): Promise<PeriodeRow> {
     if (p.date_fin && p.date_fin < p.date_debut) throw new Error('fin_avant_debut');
-    if (p.date_debut > this.today()) throw new Error('date_future');
+    if (p.date_debut > this.today() || (p.date_fin !== null && p.date_fin > this.today())) throw new Error('date_future');
     const others = (await this.listPeriodes()).filter((o) => o.id !== p.id);
-    if (others.some((o) => overlaps(o, p, this.today()))) throw new Error('chevauchement');
+    const candidate = { ...p, en_cours: p.date_fin === null && p.en_cours !== false };
+    if (others.some((o) => overlaps(o, candidate, this.today()))) throw new Error('chevauchement');
     const now = this.nowUtc();
-    const en_cours = p.date_fin === null ? 1 : 0;
+    // Par défaut, une période sans fin est « en cours » ; en_cours: false = fin non notée.
+    const en_cours = p.date_fin === null && p.en_cours !== false ? 1 : 0;
     if (p.id) {
       await this.db.run('UPDATE periode_regles SET date_debut=?, date_fin=?, en_cours=?, modifie_le=? WHERE id=?;', [p.date_debut, p.date_fin, en_cours, now, p.id]);
       return { id: p.id, date_debut: p.date_debut, date_fin: p.date_fin, en_cours: !!en_cours };

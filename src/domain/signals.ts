@@ -105,7 +105,7 @@ export function evaluateSignals(input: SignalInput): Signal[] {
   // Règles longues.
   for (const p of periodes) {
     const len = periodLength(p, today);
-    if (len > seuils.reglesLongues) out.push(sig('regles_longues', 2, p.date_debut, len));
+    if (len !== null && len > seuils.reglesLongues) out.push(sig('regles_longues', 2, p.date_debut, len));
   }
 
   // Cycles courts : 3 fois de suite.
@@ -119,7 +119,7 @@ export function evaluateSignals(input: SignalInput): Signal[] {
 
   // Absence de règles plus de 90 jours (adolescente : seulement si les règles étaient installées).
   const last = periodes.at(-1);
-  if (last && last.date_fin !== null && !last.en_cours) {
+  if (last && !last.en_cours) {
     const sinceStart = diffDays(last.date_debut, today);
     const installed = profil === 'adulte' || periodes.length >= 3;
     if (installed && sinceStart > 90) out.push(sig('absence_regles', 2, today, sinceStart));

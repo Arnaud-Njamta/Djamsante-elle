@@ -1,0 +1,236 @@
+// État de session : préférences publiques, code, déverrouillage et accès à la base chiffrée.
+// La base n'est ouverte qu'après le code ; elle est refermée à chaque verrouillage.
+import { randomUUID } from 'expo-crypto';
+import { router } from 'expo-router';
+import type { SQLiteDatabase } from 'expo-sqlite';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
+import { Repository, type Profil } from '../data/repository.ts';
+import { migrate } from '../data/schema.ts';
+import { localToday } from '../domain/dates.ts';
+import { DICTS, type Dict, type Lang } from '../i18n/index.ts';
+import { cipherVersion, deleteDatabase, openEncryptedDatabase } from '../platform/database.ts';
+import { deviceRandom } from '../platform/random.ts';
+import { deviceSecretStore } from '../platform/secureStore.ts';
+import { expoSqlDb } from '../platform/sqlDb.ts';
+import { AutoLock } from '../security/autoLock.ts';
+import { getOrCreateDataKey } from '../security/keyManager.ts';
+import { PinGuard, type UnlockResult } from '../security/pinGuard.ts';
+import { SECRET_KEYS } from '../security/secretStore.ts';
+import { wipeEverything } from '../security/wipe.ts';
+import { usePalette, type Palette, type ThemePref } from '../ui/theme';
+
+export const DB_NAME = 'djamsante.db';
+export type Accueil = 'aucun' | 'decouverte' | 'fait';
+
+type Session = {
+  ready: boolean;
+  lang: Lang;
+  t: Dict;
+  themePref: ThemePref;
+  palette: Palette;
+  discret: boolean;
+  accueil: Accueil;
+  hasPin: boolean;
+  unlocked: boolean;
+  repo: Repository | null;
+  profil: Profil | null;
+  encrypted: boolean | null;
+  dataVersion: number;
+  setLang(l: Lang): Promise<void>;
+  setThemePref(t: ThemePref): Promise<void>;
+  setDiscret(d: boolean): Promise<void>;
+  setAccueil(a: Accueil): Promise<void>;
+  createPin(pin: string): Promise<Repository>;
+  unlock(pin: string): Promise<UnlockResult>;
+  lock(): Promise<void>;
+  quickExit(): Promise<void>;
+  touched(): void;
+  saveProfil(p: Omit<Profil, 'id'>): Promise<void>;
+  bump(): void;
+  wipe(): Promise<boolean>;
+};
+
+const Ctx = createContext<Session | null>(null);
+export const pinGuard = new PinGuard(deviceSecretStore, deviceRandom);
+
+export function useSession(): Session {
+  const s = useContext(Ctx);
+  if (!s) throw new Error('useSession hors de SessionProvider');
+  return s;
+}
+
+export function SessionProvider({ children }: { children: ReactNode }) {
+  const [ready, setReady] = useState(false);
+  const [lang, setLangState] = useState<Lang>('fr');
+  const [themePref, setThemeState] = useState<ThemePref>('systeme');
+  const [discret, setDiscretState] = useState(false);
+  const [accueil, setAccueilState] = useState<Accueil>('aucun');
+  const [hasPin, setHasPin] = useState(false);
+  const [repo, setRepo] = useState<Repository | null>(null);
+  const [profil, setProfil] = useState<Profil | null>(null);
+  const [encrypted, setEncrypted] = useState<boolean | null>(null);
+  const [dataVersion, setDataVersion] = useState(0);
+  const dbRef = useRef<SQLiteDatabase | null>(null);
+  // Référence à jour pour les actions appelées juste après l'ouverture (l'état React arrive au rendu suivant).
+  const repoRef = useRef<Repository | null>(null);
+  const palette = usePalette(themePref);
+
+  useEffect(() => {
+    (async () => {
+      const [l, th, d, a] = await Promise.all([
+        deviceSecretStore.get(SECRET_KEYS.langue),
+        deviceSecretStore.get(SECRET_KEYS.theme),
+        deviceSecretStore.get(SECRET_KEYS.discret),
+        deviceSecretStore.get(SECRET_KEYS.accueil),
+      ]);
+      if (l === 'fr' || l === 'en') setLangState(l);
+      if (th === 'clair' || th === 'sombre' || th === 'systeme') setThemeState(th);
+      setDiscretState(d === '1');
+      if (a === 'decouverte' || a === 'fait') setAccueilState(a);
+      setHasPin(await pinGuard.hasPin());
+      setReady(true);
+    })();
+  }, []);
+
+  const closeDb = useCallback(async () => {
+    const db = dbRef.current;
+    dbRef.current = null;
+    repoRef.current = null;
+    setRepo(null);
+    setProfil(null);
+    if (db) await db.closeAsync().catch(() => {});
+  }, []);
+
+  const openDb = useCallback(async () => {
+    const { key } = await getOrCreateDataKey(deviceSecretStore, deviceRandom);
+    const db = await openEncryptedDatabase(DB_NAME, key);
+    key.fill(0);
+    const sql = expoSqlDb(db);
+    await migrate(sql);
+    dbRef.current = db;
+    const r = new Repository({ db: sql, uuid: randomUUID, today: () => localToday() });
+    setEncrypted(!!(await cipherVersion(db)));
+    const p = await r.getProfil();
+    repoRef.current = r;
+    setProfil(p);
+    setRepo(r);
+    if (p && (p.langue === 'fr' || p.langue === 'en')) setLangState(p.langue);
+    return r;
+  }, []);
+
+  const lock = useCallback(async () => {
+    if (!dbRef.current) return;
+    await closeDb();
+    router.replace('/apprendre');
+  }, [closeDb]);
+
+  // Verrouillage automatique : arrière-plan et 2 minutes d'inactivité.
+  const autoLock = useMemo(() => new AutoLock(() => void lock()), [lock]);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'background') autoLock.appStateChanged(s);
+    });
+    const timer = setInterval(() => autoLock.tick(), 5_000);
+    return () => {
+      sub.remove();
+      clearInterval(timer);
+    };
+  }, [autoLock]);
+
+  const value: Session = {
+    ready,
+    lang,
+    t: DICTS[lang],
+    themePref,
+    palette,
+    discret,
+    accueil,
+    hasPin,
+    unlocked: repo !== null,
+    repo,
+    profil,
+    encrypted,
+    dataVersion,
+    async setLang(l) {
+      setLangState(l);
+      await deviceSecretStore.set(SECRET_KEYS.langue, l);
+      const r = repoRef.current;
+      if (r) {
+        const current = await r.getProfil();
+        if (current) setProfil(await r.saveProfil({ ...current, langue: l }));
+      }
+    },
+    async setThemePref(th) {
+      setThemeState(th);
+      await deviceSecretStore.set(SECRET_KEYS.theme, th);
+    },
+    async setDiscret(d) {
+      setDiscretState(d);
+      await deviceSecretStore.set(SECRET_KEYS.discret, d ? '1' : '0');
+    },
+    async setAccueil(a) {
+      setAccueilState(a);
+      await deviceSecretStore.set(SECRET_KEYS.accueil, a);
+    },
+    async createPin(pin) {
+      await pinGuard.setPin(pin);
+      setHasPin(true);
+      const r = await openDb();
+      autoLock.unlock();
+      return r;
+    },
+    async unlock(pin) {
+      const r = await pinGuard.unlock(pin);
+      if (r.status === 'ok') {
+        await openDb();
+        autoLock.unlock();
+      }
+      return r;
+    },
+    lock,
+    async quickExit() {
+      await closeDb();
+      router.replace('/apprendre');
+    },
+    touched: () => autoLock.activity(),
+    async saveProfil(p) {
+      const r = repoRef.current;
+      if (!r) throw new Error('verrouille');
+      const saved = await r.saveProfil(p);
+      setProfil(saved);
+      setDataVersion((v) => v + 1);
+    },
+    bump: () => setDataVersion((v) => v + 1),
+    async wipe() {
+      const db = dbRef.current;
+      dbRef.current = null;
+      repoRef.current = null;
+      setRepo(null);
+      setProfil(null);
+      const result = await wipeEverything({
+        store: deviceSecretStore,
+        closeDatabase: async () => {
+          if (db) await db.closeAsync();
+        },
+        deleteDatabase: async () => {
+          try {
+            await deleteDatabase(DB_NAME);
+          } catch (e) {
+            // Base jamais créée : rien à supprimer.
+            if (!String(e).includes('not found') && !String(e).includes('NotFound')) throw e;
+          }
+        },
+        deleteAppFiles: async () => {},
+      });
+      setHasPin(false);
+      setAccueilState('aucun');
+      setDiscretState(false);
+      setThemeState('systeme');
+      setEncrypted(null);
+      return result.complete;
+    },
+  };
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}

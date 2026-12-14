@@ -8,6 +8,6 @@ export function expoSqlDb(db: SQLiteDatabase): SqlDb {
       await db.runAsync(sql, params);
     },
     all: (sql, params = []) => db.getAllAsync(sql, params),
-    transaction: (fn) => db.withExclusiveTransactionAsync(async () => fn()),
+    transaction: (fn) => db.withTransactionAsync(async () => fn()),
   };
 }

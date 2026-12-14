@@ -25,6 +25,11 @@ export const SECRET_KEYS = {
   pin: 'dsf.pin.v1',
   lockout: 'dsf.lockout.v1',
   recovery: 'dsf.recovery.v1',
+  // Préférences lisibles avant le déverrouillage (aucune donnée de santé) ; effacées aussi.
+  langue: 'dsf.pref.langue',
+  theme: 'dsf.pref.theme',
+  discret: 'dsf.pref.discret',
+  accueil: 'dsf.pref.accueil',
 } as const;
 
 export const ALL_SECRET_KEYS: readonly string[] = Object.values(SECRET_KEYS);
