@@ -10,6 +10,8 @@ import { useCycle } from '../../state/useCycle';
 import { Button, Card, Choice, Screen, TopBar, Txt } from '../../ui/components';
 import { Legend, MonthCalendar, type DayMark } from '../../ui/MonthCalendar';
 import { PrivateGate } from '../../ui/PrivateGate';
+import { useLayout } from '../../ui/layout';
+import { Portrait } from '../../ui/Illustration';
 import { SignalCard } from '../../ui/SignalCard';
 
 const ERREURS: Record<string, 'erreurChevauchement' | 'erreurFuture' | 'erreurFin'> = {
@@ -24,6 +26,7 @@ function Cycle() {
   const c = useCycle();
   const [cal, setCal] = useState({ y: Number(c.today.slice(0, 4)), m: Number(c.today.slice(5, 7)) });
   const [day, setDay] = useState<CivilDate | null>(null);
+  const L = useLayout();
 
   const marks = useMemo(() => {
     const m: Record<CivilDate, DayMark> = {};
@@ -69,6 +72,9 @@ function Cycle() {
     return (
       <Screen header={<TopBar onHelp={() => router.push('/aide')} onQuickExit={s.quickExit} />}>
         <Txt variant="eyebrow">{t.cycle.eyebrow}</Txt>
+        <View style={{ alignItems: 'center' }}>
+          <Portrait variant="jeune" size={L.tablet ? 180 : 130} />
+        </View>
         <Txt variant="title">{t.cycle.pasEncoreActif}</Txt>
         <Button label={t.accueil.premieresArrivees} onPress={() => router.push('/accueil')} />
       </Screen>
@@ -95,29 +101,47 @@ function Cycle() {
       <Txt variant="title">{t.cycle.titre}</Txt>
       <Txt variant="muted">{t.cycle.sousTitre}</Txt>
 
-      {/* Une touche depuis l'onglet : début ou fin des règles aujourd'hui. */}
-      {c.ongoing ? (
-        <Button label={t.cycle.finRegles} icon="check-circle" onPress={() => end(c.today)} />
-      ) : (
-        <Button label={t.cycle.debutRegles} icon="droplet" onPress={() => start(c.today)} />
-      )}
-
-      <Card>
-        <MonthCalendar year={cal.y} month={cal.m} marks={marks} today={c.today} selected={day} onSelect={setDay} onPrev={() => shift(-1)} onNext={() => shift(1)} disableFuture={false} />
-        <Legend />
-      </Card>
-
-      <SignalCard signals={c.signals} />
-
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <View style={{ flex: 1 }}>
+      <View style={{ flexDirection: L.split ? 'row' : 'column', gap: L.tablet ? 20 : 12, alignItems: 'flex-start' }}>
+        <View style={{ flex: L.split ? 1.5 : undefined, width: L.split ? undefined : '100%' }}>
+          <Card>
+            <MonthCalendar
+              year={cal.y}
+              month={cal.m}
+              marks={marks}
+              today={c.today}
+              selected={day}
+              onSelect={setDay}
+              onPrev={() => shift(-1)}
+              onNext={() => shift(1)}
+              onToday={() => setCal({ y: Number(c.today.slice(0, 4)), m: Number(c.today.slice(5, 7)) })}
+              disableFuture={false}
+            />
+            <Legend />
+          </Card>
+        </View>
+        <View style={{ flex: L.split ? 1 : undefined, width: L.split ? undefined : '100%', gap: 12 }}>
+          {/* Une touche depuis l'onglet : début ou fin des règles aujourd'hui. */}
+          <Card style={{ backgroundColor: p.periodSoft, borderColor: p.periodSoft }}>
+            <Txt variant="eyebrow" color={p.period}>
+              {formatDayMonth(lang, c.today)}
+            </Txt>
+            <Txt variant="h2">{c.ongoing ? t.cycle.reglesCeJour : t.cycle.pasDeRegles}</Txt>
+            {c.ongoing ? (
+              <Button label={t.cycle.finRegles} icon="check-circle" onPress={() => end(c.today)} />
+            ) : (
+              <Button label={t.cycle.debutRegles} icon="droplet" onPress={() => start(c.today)} />
+            )}
+          </Card>
           <Button label={t.cycle.noterRessenti} kind="secondary" icon="edit-3" onPress={() => router.push('/ressenti')} />
+          <SignalCard signals={c.signals} />
         </View>
       </View>
 
       <Modal visible={!!sel} transparent animationType="slide" onRequestClose={() => setDay(null)}>
-        <Pressable style={{ flex: 1, backgroundColor: '#00000055' }} onPress={() => setDay(null)} accessibilityLabel={t.common.fermer} />
-        <View style={{ backgroundColor: p.paper, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, paddingBottom: 36, gap: 12 }}>
+        <View style={{ flex: 1, backgroundColor: '#00000055' }}>
+        <Pressable style={{ flex: 1 }} onPress={() => setDay(null)} accessibilityLabel={t.common.fermer} />
+        <View style={{ backgroundColor: p.paper, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: L.tablet ? 32 : 20, paddingBottom: 36, gap: 12, width: '100%', maxWidth: 620, alignSelf: 'center' }}>
+          <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: p.line, marginBottom: 4 }} />
           {sel ? (
             <>
               <Txt variant="h2">
@@ -170,6 +194,7 @@ function Cycle() {
               ) : null}
             </>
           ) : null}
+        </View>
         </View>
       </Modal>
     </Screen>

@@ -6,7 +6,9 @@ import { diffDays } from '../../domain/dates.ts';
 import { fill, formatDayMonth } from '../../i18n/index.ts';
 import { useSession } from '../../state/session';
 import { useCycle } from '../../state/useCycle';
-import { Button, Card, Hero, Note, Pill, Screen, Tile, TopBar, Txt } from '../../ui/components';
+import { Button, Card, Grid, Hero, Note, Pill, Screen, Tile, TopBar, Txt } from '../../ui/components';
+import { Portrait } from '../../ui/Illustration';
+import { useLayout } from '../../ui/layout';
 import { CycleRing } from '../../ui/CycleRing';
 import { PrivateGate } from '../../ui/PrivateGate';
 import { SignalCard } from '../../ui/SignalCard';
@@ -17,6 +19,7 @@ function Accueil() {
   const s = useSession();
   const { t, lang, profil } = s;
   const c = useCycle();
+  const L = useLayout();
   if (!profil) return null;
   const type = profil.type_profil;
   const nom = profil.pseudo?.trim();
@@ -27,10 +30,18 @@ function Accueil() {
 
   return (
     <Screen header={<TopBar onHelp={() => router.push('/aide')} onQuickExit={s.quickExit} />}>
-      <Hero eyebrow={t.accueil.eyebrow} title={nom ? fill(t.accueil.bonjour, { nom }) : t.accueil.bonjourSansNom} text={t.accueil.sousTitre} />
+      <Hero
+        eyebrow={t.accueil.eyebrow}
+        title={nom ? fill(t.accueil.bonjour, { nom }) : t.accueil.bonjourSansNom}
+        text={t.accueil.sousTitre}
+        art={s.discret ? null : <Portrait variant={type === 'adulte' ? 'femme' : 'jeune'} size={L.tablet ? 150 : 96} bg="#FFFFFF2A" />}
+      />
 
       {type === 'avant_regles' ? (
         <Card>
+          <View style={{ alignItems: 'center' }}>
+            <Portrait variant="jeune" size={L.tablet ? 160 : 120} />
+          </View>
           <Pill label={t.profil.types.avant_regles} tone="mint" />
           <Txt>{t.accueil.avantRegles}</Txt>
           <Button
@@ -51,31 +62,37 @@ function Accueil() {
         </Card>
       ) : (
         <Card>
-          {c.day && last ? (
-            <>
-              <CycleRing
-                day={c.day}
-                length={fc?.status === 'ok' ? Math.round(fc.moyenne) : 28}
-                periodDays={periodLength(last, c.today) ?? 1}
-                forecastFrom={fc?.status === 'ok' ? diffDays(last.date_debut, fc.debut) : undefined}
-                forecastTo={fc?.status === 'ok' ? diffDays(last.date_debut, fc.fin) + 1 : undefined}
-              />
-              {c.ongoing ? <Pill label={fill(t.accueil.enCours, { n: c.day })} tone="period" /> : null}
-            </>
-          ) : (
-            <Txt variant="muted">{t.accueil.pasDeDonnees}</Txt>
-          )}
-          {fc?.status === 'ok' ? (
-            <>
-              <Txt variant="h3">{t.accueil.prochaines}</Txt>
-              <Txt variant="h2">{fill(t.accueil.entre, { debut: formatDayMonth(lang, fc.debut), fin: formatDayMonth(lang, fc.fin) })}</Txt>
-              <Txt variant="small">{fill(t.accueil.estimation, { n: fc.cyclesUtilises })}</Txt>
-              {fc.peuFiable ? <Note tone="warning">{t.accueil.peuFiable}</Note> : null}
-            </>
-          ) : c.periodes.length ? (
-            <Txt variant="small">{t.accueil.pasAssez}</Txt>
-          ) : null}
-          <Button label={t.tabs.cycle} kind="secondary" icon="calendar" onPress={() => router.push('/cycle')} />
+          <View style={{ flexDirection: L.wide ? 'row' : 'column', alignItems: 'center', gap: L.wide ? 36 : 12 }}>
+            {c.day && last ? (
+              <View style={{ alignItems: 'center', gap: 10 }}>
+                <CycleRing
+                  day={c.day}
+                  length={fc?.status === 'ok' ? Math.round(fc.moyenne) : 28}
+                  periodDays={periodLength(last, c.today) ?? 1}
+                  forecastFrom={fc?.status === 'ok' ? diffDays(last.date_debut, fc.debut) : undefined}
+                  forecastTo={fc?.status === 'ok' ? diffDays(last.date_debut, fc.fin) + 1 : undefined}
+                />
+                {c.ongoing ? <Pill label={fill(t.accueil.enCours, { n: c.day })} tone="period" /> : null}
+              </View>
+            ) : (
+              <Txt variant="muted">{t.accueil.pasDeDonnees}</Txt>
+            )}
+            <View style={{ flex: L.wide ? 1 : undefined, alignSelf: 'stretch', gap: 8, justifyContent: 'center' }}>
+              {fc?.status === 'ok' ? (
+                <>
+                  <Txt variant="eyebrow">{t.accueil.prochaines}</Txt>
+                  <Txt variant={L.tablet ? 'title' : 'h2'}>{fill(t.accueil.entre, { debut: formatDayMonth(lang, fc.debut), fin: formatDayMonth(lang, fc.fin) })}</Txt>
+                  <Txt variant="small">{fill(t.accueil.estimation, { n: fc.cyclesUtilises })}</Txt>
+                  {fc.peuFiable ? <Note tone="warning">{t.accueil.peuFiable}</Note> : null}
+                </>
+              ) : c.periodes.length ? (
+                <Txt variant="small">{t.accueil.pasAssez}</Txt>
+              ) : null}
+              <View style={{ marginTop: 6 }}>
+                <Button label={t.tabs.cycle} kind="secondary" icon="calendar" onPress={() => router.push('/cycle')} />
+              </View>
+            </View>
+          </View>
         </Card>
       )}
 
@@ -84,14 +101,12 @@ function Accueil() {
       <Txt variant="h2" style={{ marginTop: 8 }}>
         {t.accueil.pourToi}
       </Txt>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
+      <Grid cols={L.wide ? 4 : 2}>
         <Tile icon="edit-3" title={t.accueil.ressenti} subtitle={t.accueil.ressentiSous} onPress={() => router.push('/ressenti')} />
         <Tile icon="message-circle" title={t.accueil.question} subtitle={t.accueil.questionSous} onPress={() => router.push('/assistant')} />
-      </View>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
         <Tile icon="book-open" title={t.accueil.comprendre} subtitle={t.accueil.comprendreSous} onPress={() => router.push('/apprendre')} />
         <Tile icon="phone-call" title={t.accueil.aide} subtitle={t.accueil.aideSous} onPress={() => router.push('/aide')} tone="danger" />
-      </View>
+      </Grid>
 
       <Txt variant="h2" style={{ marginTop: 8 }}>
         {t.accueil.aDecouvrir}

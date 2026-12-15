@@ -1,18 +1,15 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { TextInput } from 'react-native';
 import type { RessentiComplet } from '../data/repository.ts';
 import { localToday } from '../domain/dates.ts';
 import { SYMPTOMES, urgencySignals, type EffetActivites, type Symptome } from '../domain/signals.ts';
 import { fill, formatDayMonth } from '../i18n/index.ts';
 import { useSession } from '../state/session';
-import { Button, Choice, Note, Screen, TopBar, Txt } from '../ui/components';
+import { Button, Choice, Grid, Note, Screen, Section, TopBar, Txt } from '../ui/components';
+import { PainSlider } from '../ui/PainSlider';
 import { PrivateGate } from '../ui/PrivateGate';
 import { font, radius } from '../ui/theme';
-
-// Visages pour le curseur de douleur (lisibles sans savoir lire les chiffres).
-const FACES = ['😌', '🙂', '😐', '😕', '😣', '😖', '😫'];
-const face = (n: number) => FACES[Math.min(FACES.length - 1, Math.floor((n / 10) * (FACES.length - 1) + 0.0001))];
 
 function Ressenti() {
   const s = useSession();
@@ -55,109 +52,85 @@ function Ressenti() {
         {formatDayMonth(lang, date)} · {r.sousTitre}
       </Txt>
 
-      <Txt variant="h3">{r.douleur}</Txt>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Text style={{ fontSize: 40 }} accessible={false}>
-          {face(v.douleur ?? 0)}
-        </Text>
-        <Txt variant="h2">{v.douleur == null ? t.common.nePasPreciser : fill(r.douleurValeur, { n: v.douleur })}</Txt>
-      </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }} accessibilityRole="radiogroup" accessibilityLabel={r.douleur}>
-        {Array.from({ length: 11 }, (_, n) => (
-          <Pressable
-            key={n}
-            onPress={() => setV({ ...v, douleur: v.douleur === n ? null : n })}
-            accessibilityRole="radio"
-            accessibilityLabel={fill(r.douleurValeur, { n })}
-            accessibilityState={{ selected: v.douleur === n }}
-            style={{
-              width: 48,
-              height: 48,
-              borderRadius: radius.chip,
-              alignItems: 'center',
-              justifyContent: 'center',
-              borderWidth: 1,
-              borderColor: v.douleur === n ? p.primary : p.line,
-              backgroundColor: v.douleur === n ? p.primary : p.surface,
-            }}
-          >
-            <Text style={{ fontFamily: font.bold, fontSize: 16, color: v.douleur === n ? p.onPrimary : p.ink }}>{n}</Text>
-          </Pressable>
-        ))}
-      </View>
+      <Section title={r.douleur}>
+        <PainSlider value={v.douleur ?? null} onChange={(n) => setV({ ...v, douleur: n })} />
+      </Section>
 
-      <Txt variant="h3">{r.localisation}</Txt>
-      <Choice
-        multiple
-        label={r.localisation}
-        value={v.localisations ?? []}
-        onChange={(x) => setV({ ...v, localisations: toggle(v.localisations, x) })}
-        options={[
-          { value: 'ventre', label: r.locVentre },
-          { value: 'dos', label: r.locDos },
-          { value: 'tete', label: r.locTete },
-          { value: 'jambes', label: r.locJambes },
-          { value: 'seins', label: r.locSeins },
-        ]}
-      />
-
-      <Txt variant="h3">{r.effet}</Txt>
-      <Choice<EffetActivites>
-        label={r.effet}
-        value={v.effet_activites ?? null}
-        onChange={(x) => setV({ ...v, effet_activites: v.effet_activites === x ? null : x })}
-        options={[
-          { value: 'aucun', label: r.effetAucun },
-          { value: 'ralenti', label: r.effetRalenti },
-          { value: 'arret', label: r.effetArret },
-          { value: 'absence', label: r.effetAbsence },
-        ]}
-      />
-
-      <Txt variant="h3">{r.humeur}</Txt>
-      <Choice
-        label={r.humeur}
-        value={v.humeur ?? null}
-        onChange={(x) => setV({ ...v, humeur: v.humeur === x ? null : x })}
-        options={[
-          { value: 'bien', label: r.humeurBien },
-          { value: 'variable', label: r.humeurVariable },
-          { value: 'difficile', label: r.humeurDifficile },
-        ]}
-      />
-
-      <Txt variant="h3">{r.energie}</Txt>
-      <Choice
-        label={r.energie}
-        value={v.energie ?? null}
-        onChange={(x) => setV({ ...v, energie: v.energie === x ? null : x })}
-        options={[
-          { value: 'bonne', label: r.energieBonne },
-          { value: 'moyenne', label: r.energieMoyenne },
-          { value: 'faible', label: r.energieFaible },
-        ]}
-      />
-
-      <Txt variant="h3">{r.sommeil}</Txt>
-      <Choice
-        label={r.sommeil}
-        value={v.sommeil ?? null}
-        onChange={(x) => setV({ ...v, sommeil: v.sommeil === x ? null : x })}
-        options={[
-          { value: 'bon', label: r.sommeilBon },
-          { value: 'moyen', label: r.sommeilMoyen },
-          { value: 'mauvais', label: r.sommeilMauvais },
-        ]}
-      />
-
-      <Txt variant="h3">{r.symptomes}</Txt>
-      <Choice<Symptome>
-        multiple
-        label={r.symptomes}
-        value={v.symptomes ?? []}
-        onChange={(x) => setV({ ...v, symptomes: toggle(v.symptomes, x) })}
-        options={SYMPTOMES.map((x) => ({ value: x, label: r.symptomesList[x] }))}
-      />
+      <Grid>
+        <Section title={r.localisation}>
+        <Choice
+          multiple
+          label={r.localisation}
+          value={v.localisations ?? []}
+          onChange={(x) => setV({ ...v, localisations: toggle(v.localisations, x) })}
+          options={[
+            { value: 'ventre', label: r.locVentre },
+            { value: 'dos', label: r.locDos },
+            { value: 'tete', label: r.locTete },
+            { value: 'jambes', label: r.locJambes },
+            { value: 'seins', label: r.locSeins },
+          ]}
+        />
+        </Section>
+        <Section title={r.effet}>
+        <Choice<EffetActivites>
+          label={r.effet}
+          value={v.effet_activites ?? null}
+          onChange={(x) => setV({ ...v, effet_activites: v.effet_activites === x ? null : x })}
+          options={[
+            { value: 'aucun', label: r.effetAucun },
+            { value: 'ralenti', label: r.effetRalenti },
+            { value: 'arret', label: r.effetArret },
+            { value: 'absence', label: r.effetAbsence },
+          ]}
+        />
+        </Section>
+        <Section title={r.humeur}>
+        <Choice
+          label={r.humeur}
+          value={v.humeur ?? null}
+          onChange={(x) => setV({ ...v, humeur: v.humeur === x ? null : x })}
+          options={[
+            { value: 'bien', label: r.humeurBien },
+            { value: 'variable', label: r.humeurVariable },
+            { value: 'difficile', label: r.humeurDifficile },
+          ]}
+        />
+        </Section>
+        <Section title={r.energie}>
+        <Choice
+          label={r.energie}
+          value={v.energie ?? null}
+          onChange={(x) => setV({ ...v, energie: v.energie === x ? null : x })}
+          options={[
+            { value: 'bonne', label: r.energieBonne },
+            { value: 'moyenne', label: r.energieMoyenne },
+            { value: 'faible', label: r.energieFaible },
+          ]}
+        />
+        </Section>
+        <Section title={r.sommeil}>
+        <Choice
+          label={r.sommeil}
+          value={v.sommeil ?? null}
+          onChange={(x) => setV({ ...v, sommeil: v.sommeil === x ? null : x })}
+          options={[
+            { value: 'bon', label: r.sommeilBon },
+            { value: 'moyen', label: r.sommeilMoyen },
+            { value: 'mauvais', label: r.sommeilMauvais },
+          ]}
+        />
+        </Section>
+        <Section title={r.symptomes}>
+        <Choice<Symptome>
+          multiple
+          label={r.symptomes}
+          value={v.symptomes ?? []}
+          onChange={(x) => setV({ ...v, symptomes: toggle(v.symptomes, x) })}
+          options={SYMPTOMES.map((x) => ({ value: x, label: r.symptomesList[x] }))}
+        />
+        </Section>
+      </Grid>
 
       <Txt variant="h3">{r.note}</Txt>
       <TextInput

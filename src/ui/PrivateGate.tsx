@@ -64,7 +64,7 @@ export function PrivateGate({ children }: { children: ReactNode }) {
             {msg}
           </Txt>
         ) : null}
-        <PinPad value={pin} onChange={setPin} onSubmit={submit} busy={busy} label={t.code.deverrouiller} />
+        <PinPad value={pin} onChange={setPin} onSubmit={submit} busy={busy} label={t.code.deverrouiller} errorKey={msg ?? undefined} />
         <Button label={t.code.oublie} kind="ghost" onPress={forgot} />
       </View>
     </Screen>

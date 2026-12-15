@@ -1,13 +1,16 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { Animated, View } from 'react-native';
 import { localToday } from '../domain/dates.ts';
 import { fill } from '../i18n/index.ts';
 import { draft, emptyDraft, type Draft } from '../state/draft';
 import { useSession } from '../state/session';
-import { Button, Choice, Note, Screen, TopBar, Txt } from '../ui/components';
+import { Button, Card, Choice, Note, Screen, TopBar, Txt } from '../ui/components';
 import { MonthCalendar } from '../ui/MonthCalendar';
-import { font, radius } from '../ui/theme';
+import { AgePicker } from '../ui/AgePicker';
+import { Portrait } from '../ui/Illustration';
+import { useLayout } from '../ui/layout';
+import { useAnimatedValue } from '../ui/motion';
 
 type Step = 'age' | 'premieres' | 'dernieres' | 'regularite' | 'douleurs' | 'sujet';
 
@@ -17,7 +20,8 @@ export default function Questionnaire() {
   const q = t.questionnaire;
   const [d, setD] = useState<Draft>(() => (draft.current = emptyDraft()));
   const [i, setI] = useState(0);
-  const [yearText, setYearText] = useState('');
+  const [age, setAge] = useState<number | null>(null);
+  const L = useLayout();
   const today = localToday();
   const thisYear = Number(today.slice(0, 4));
   const [cal, setCal] = useState({ y: thisYear, m: Number(today.slice(5, 7)) });
@@ -33,18 +37,16 @@ export default function Questionnaire() {
     draft.current = next;
     setD(next);
   };
-  const minYear = thisYear - 80;
-  const maxYear = thisYear - 7;
-  const yearInvalid = yearText.length === 4 && (Number(yearText) < minYear || Number(yearText) > maxYear);
+  const progress = useAnimatedValue((i + 1) / steps.length);
 
   const next = () => {
-    if (step === 'age') update({ annee_naissance: yearText.length === 4 && !yearInvalid ? Number(yearText) : null });
+    if (step === 'age') update({ annee_naissance: age === null ? null : thisYear - age });
     if (i + 1 < steps.length) setI(i + 1);
     else router.push('/code');
   };
   const skip = () => {
     if (step === 'age') {
-      setYearText('');
+      setAge(null);
       update({ annee_naissance: null });
     }
     if (i + 1 < steps.length) setI(i + 1);
@@ -64,30 +66,26 @@ export default function Questionnaire() {
       <Txt variant="eyebrow">{q.titre}</Txt>
       <Txt variant="small">{fill(q.progression, { n: i + 1, total: steps.length })}</Txt>
       <View style={{ height: 8, borderRadius: 8, backgroundColor: p.lavender, overflow: 'hidden' }} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: steps.length, now: i + 1 }}>
-        <View style={{ width: `${((i + 1) / steps.length) * 100}%`, height: '100%', backgroundColor: p.primary, borderRadius: 8 }} />
+        <Animated.View style={{ width: progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }), height: '100%', backgroundColor: p.primary, borderRadius: 8 }} />
       </View>
       {i === 0 ? <Txt variant="muted">{q.intro}</Txt> : null}
 
       {step === 'age' ? (
-        <>
-          <Txt variant="title">{q.age}</Txt>
-          <Txt variant="muted">{q.ageAide}</Txt>
-          <TextInput
-            value={yearText}
-            onChangeText={(v) => setYearText(v.replace(/\D/g, '').slice(0, 4))}
-            keyboardType="number-pad"
-            placeholder={q.agePlaceholder}
-            placeholderTextColor={p.muted}
-            accessibilityLabel={q.age}
-            style={{ borderWidth: 1, borderColor: p.line, borderRadius: radius.chip, padding: 14, fontSize: 20, fontFamily: font.bold, color: p.ink, backgroundColor: p.surface }}
-          />
-          {yearInvalid ? <Note tone="warning">{fill(q.ageInvalide, { min: minYear, max: maxYear })}</Note> : null}
-        </>
+        <View style={{ gap: 14 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+            <View style={{ flex: 1, gap: 6 }}>
+              <Txt variant={L.tablet ? 'big' : 'title'}>{q.quelAge}</Txt>
+              <Txt variant="muted">{q.ageAide}</Txt>
+            </View>
+            <Portrait variant={age !== null && age >= 18 ? 'femme' : 'jeune'} size={L.tablet ? 130 : 92} bg={p.lavender} />
+          </View>
+          <AgePicker value={age} onChange={setAge} thisYear={thisYear} />
+        </View>
       ) : null}
 
       {step === 'premieres' ? (
         <>
-          <Txt variant="title">{q.premieres}</Txt>
+          <Txt variant={L.tablet ? 'big' : 'title'}>{q.premieres}</Txt>
           <Choice
             label={q.premieres}
             value={d.premieres_regles}
@@ -104,8 +102,9 @@ export default function Questionnaire() {
 
       {step === 'dernieres' ? (
         <>
-          <Txt variant="title">{q.dernieres}</Txt>
+          <Txt variant={L.tablet ? 'big' : 'title'}>{q.dernieres}</Txt>
           <Txt variant="muted">{q.dernieresAide}</Txt>
+          <Card>
           <MonthCalendar
             year={cal.y}
             month={cal.m}
@@ -115,14 +114,16 @@ export default function Questionnaire() {
             onSelect={(day) => update({ dernieres_regles: d.dernieres_regles === day ? null : day })}
             onPrev={() => shift(-1)}
             onNext={() => shift(1)}
+            onToday={() => setCal({ y: thisYear, m: Number(today.slice(5, 7)) })}
             disableFuture
           />
+          </Card>
         </>
       ) : null}
 
       {step === 'regularite' ? (
         <>
-          <Txt variant="title">{q.regularite}</Txt>
+          <Txt variant={L.tablet ? 'big' : 'title'}>{q.regularite}</Txt>
           <Choice
             label={q.regularite}
             value={d.regularite}
@@ -138,7 +139,7 @@ export default function Questionnaire() {
 
       {step === 'douleurs' ? (
         <>
-          <Txt variant="title">{q.douleurs}</Txt>
+          <Txt variant={L.tablet ? 'big' : 'title'}>{q.douleurs}</Txt>
           <Choice
             label={q.douleurs}
             value={d.douleurs}
@@ -154,7 +155,7 @@ export default function Questionnaire() {
 
       {step === 'sujet' ? (
         <>
-          <Txt variant="title">{q.sujet}</Txt>
+          <Txt variant={L.tablet ? 'big' : 'title'}>{q.sujet}</Txt>
           <Choice
             label={q.sujet}
             value={d.sujet_interet}
@@ -170,7 +171,7 @@ export default function Questionnaire() {
       ) : null}
 
       <View style={{ gap: 8, marginTop: 8 }}>
-        <Button label={i + 1 === steps.length ? q.terminer : t.common.continuer} onPress={next} disabled={step === 'age' && yearInvalid} />
+        <Button label={i + 1 === steps.length ? q.terminer : t.common.continuer} onPress={next} />
         <Button label={t.common.passer} kind="ghost" onPress={skip} />
       </View>
       <Note icon="lock">{q.confidentialite}</Note>

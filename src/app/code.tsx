@@ -89,7 +89,7 @@ export default function CreateCode() {
             {msg}
           </Txt>
         ) : null}
-        <PinPad value={pin} onChange={setPin} onSubmit={submit} busy={busy} label={t.code.titre} />
+        <PinPad value={pin} onChange={setPin} onSubmit={submit} busy={busy} label={t.code.titre} errorKey={msg || undefined} />
         {first === null ? <Note icon="info">{t.code.oubli}</Note> : null}
       </View>
     </Screen>
