@@ -133,6 +133,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [closeDb]);
 
   // Verrouillage automatique : arrière-plan et 2 minutes d'inactivité.
+  // eslint-disable-next-line react-hooks/refs -- refs lues seulement dans les callbacks (gestes/événements), jamais au rendu
   const autoLock = useMemo(() => new AutoLock(() => void lock()), [lock]);
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => {

@@ -1,5 +1,5 @@
 // Animations douces de 200 à 300 ms (section 7), désactivées si le téléphone demande moins d'animations.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 
 export const NATIVE = Platform.OS !== 'web';
@@ -27,7 +27,7 @@ export const isReducedMotion = () => reduceMotion;
 /** Apparition : fondu et léger glissement vers le haut, avec un décalage selon l'ordre. */
 export function FadeIn({ children, index = 0, style, from = 14 }: { children: ReactNode; index?: number; style?: StyleProp<ViewStyle>; from?: number }) {
   const reduced = useReducedMotion();
-  const v = useRef(new Animated.Value(reduced ? 1 : 0)).current;
+  const v = useState(() => new Animated.Value(reduced ? 1 : 0))[0];
   useEffect(() => {
     if (reduced) {
       v.setValue(1);
@@ -46,7 +46,7 @@ export function FadeIn({ children, index = 0, style, from = 14 }: { children: Re
 
 /** Bouton qui s'enfonce légèrement au toucher. */
 export function PressableScale({ style, containerStyle, children, pressedScale = 0.97, ...rest }: Omit<PressableProps, 'style' | 'children'> & { style?: StyleProp<ViewStyle>; containerStyle?: StyleProp<ViewStyle>; children?: ReactNode; pressedScale?: number }) {
-  const v = useRef(new Animated.Value(1)).current;
+  const v = useState(() => new Animated.Value(1))[0];
   const to = (toValue: number) => {
     if (reduceMotion) return;
     Animated.spring(v, { toValue, useNativeDriver: NATIVE, speed: 40, bounciness: toValue === 1 ? 8 : 0 }).start();
@@ -71,7 +71,7 @@ export function PressableScale({ style, containerStyle, children, pressedScale =
 
 /** Valeur animée qui suit une cible (barre de progression, anneau, curseur). */
 export function useAnimatedValue(target: number, duration = DURATION * 1.6, native = false) {
-  const v = useRef(new Animated.Value(reduceMotion ? target : 0)).current;
+  const v = useState(() => new Animated.Value(reduceMotion ? target : 0))[0];
   useEffect(() => {
     if (reduceMotion) {
       v.setValue(target);
@@ -87,7 +87,7 @@ export function useAnimatedValue(target: number, duration = DURATION * 1.6, nati
 /** Flottement lent et continu (illustrations d'accueil). */
 export function Float({ children, amplitude = 5, period = 3200 }: { children: ReactNode; amplitude?: number; period?: number }) {
   const reduced = useReducedMotion();
-  const v = useRef(new Animated.Value(0)).current;
+  const v = useState(() => new Animated.Value(0))[0];
   useEffect(() => {
     if (reduced) return;
     const loop = Animated.loop(

@@ -1,7 +1,7 @@
 // Vue mois, semaine commençant le lundi. Règles : bande de couleur pleine ET point blanc (lisible sans couleurs) ;
 // fourchette : contour pointillé ; aujourd'hui : anneau turquoise. On change de mois avec les flèches ou en glissant le doigt.
 import { Feather } from '@expo/vector-icons';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import { addDays, monthGrid, type CivilDate } from '../domain/dates.ts';
 import { useSession } from '../state/session';
@@ -40,8 +40,8 @@ export function MonthCalendar({
   const ym = year * 12 + month;
 
   // Glissement du mois : le nouveau mois arrive du côté où l'on va.
-  const slide = useRef(new Animated.Value(0)).current;
-  const fade = useRef(new Animated.Value(1)).current;
+  const slide = useState(() => new Animated.Value(0))[0];
+  const fade = useState(() => new Animated.Value(1))[0];
   const lastYm = useRef(ym);
   useEffect(() => {
     const dir = Math.sign(ym - lastYm.current);
@@ -56,9 +56,12 @@ export function MonthCalendar({
   }, [ym, slide, fade]);
 
   const nav = useRef({ onPrev, onNext });
-  nav.current = { onPrev, onNext };
+  useEffect(() => {
+    nav.current = { onPrev, onNext };
+  }, [onPrev, onNext]);
   const pan = useMemo(
     () =>
+      // eslint-disable-next-line react-hooks/refs -- refs lues seulement dans les callbacks (gestes/événements), jamais au rendu
       PanResponder.create({
         onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 14 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
         onPanResponderRelease: (_, g) => {

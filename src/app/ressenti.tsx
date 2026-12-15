@@ -4,7 +4,7 @@ import { TextInput } from 'react-native';
 import type { RessentiComplet } from '../data/repository.ts';
 import { localToday } from '../domain/dates.ts';
 import { SYMPTOMES, urgencySignals, type EffetActivites, type Symptome } from '../domain/signals.ts';
-import { fill, formatDayMonth } from '../i18n/index.ts';
+import { formatDayMonth } from '../i18n/index.ts';
 import { useSession } from '../state/session';
 import { Button, Choice, Grid, Note, Screen, Section, TopBar, Txt } from '../ui/components';
 import { PainSlider } from '../ui/PainSlider';

@@ -30,6 +30,7 @@ function Detail() {
     setPost(x && (x.espace === espace || x.espace === 'tous') ? { ...x, reponses: [...x.reponses] } : null);
   }, [id, espace]);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- chargement ou resynchronisation asynchrone des données, voulu
     load().catch(() => {});
   }, [load]);
   if (!post) return null;

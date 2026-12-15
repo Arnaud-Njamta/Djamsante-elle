@@ -5,14 +5,13 @@ import { useEffect, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { community, type Publication } from '../../community/api.ts';
-import { NdopPattern } from '../../ui/Illustration';
 import { AuthorLine } from '../../ui/PostCard';
 import { ARTICLES, THEMES, type Theme } from '../../content/articles';
 import { fill } from '../../i18n/index.ts';
 import { useSession } from '../../state/session';
 import { Feather } from '@expo/vector-icons';
 import { Card, Choice, Grid, Pill, Screen, TopBar, Txt, type IconName } from '../../ui/components';
-import { Portrait } from '../../ui/Illustration';
+import { NdopPattern, Portrait } from '../../ui/Illustration';
 import { useLayout } from '../../ui/layout';
 import { font, radius } from '../../ui/theme';
 

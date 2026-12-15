@@ -1,6 +1,6 @@
 // Carte d'une publication de la communauté : auteur (ou anonyme), rubrique, texte, réactions animées.
 import { Feather } from '@expo/vector-icons';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, Text, View } from 'react-native';
 import type { Auteur, Publication, Reaction } from '../community/api.ts';
 import { useSession } from '../state/session';
@@ -48,7 +48,7 @@ export function AuthorLine({ a, date, extra }: { a: Auteur; date: string; extra?
 
 function ReactionButton({ r, n, on, onPress }: { r: Reaction; n: number; on: boolean; onPress: () => void }) {
   const { palette: p, t } = useSession();
-  const pop = useRef(new Animated.Value(1)).current;
+  const pop = useState(() => new Animated.Value(1))[0];
   const first = useRef(true);
   useEffect(() => {
     if (first.current) {

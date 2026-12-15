@@ -1,6 +1,6 @@
 // Curseur de douleur de 0 à 10 avec visage (section 7) : on glisse ou on touche la piste.
 // Le visage et la couleur changent avec le niveau ; lecteur d'écran : élément « réglable ».
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, PanResponder, Pressable, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { fill } from '../i18n/index.ts';
@@ -41,7 +41,7 @@ export function PainSlider({ value, onChange }: { value: number | null; onChange
   const L = useLayout();
   const [w, setW] = useState(0);
   const THUMB = L.tablet ? 44 : 38;
-  const pos = useRef(new Animated.Value(0)).current;
+  const pos = useState(() => new Animated.Value(0))[0];
   const usable = Math.max(1, w - THUMB);
   const toX = (n: number) => (n / 10) * usable;
 
@@ -50,19 +50,19 @@ export function PainSlider({ value, onChange }: { value: number | null; onChange
     if (isReducedMotion()) pos.setValue(x);
     else Animated.timing(pos, { toValue: x, duration: 180, easing: EASE, useNativeDriver: NATIVE }).start();
   };
-  const last = useRef(value);
-  if (last.current !== value) {
-    last.current = value;
+  useEffect(() => {
     go(value);
-  }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value, usable]);
   const fromX = (x: number) => Math.min(10, Math.max(0, Math.round(((x - THUMB / 2) / usable) * 10)));
   const cb = useRef(onChange);
-  cb.current = onChange;
-  const wRef = useRef(0);
-  wRef.current = w;
+  useEffect(() => {
+    cb.current = onChange;
+  }, [onChange]);
 
   const pan = useMemo(
     () =>
+      // eslint-disable-next-line react-hooks/refs -- refs lues seulement dans les callbacks (gestes/événements), jamais au rendu
       PanResponder.create({
         onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponder: () => true,

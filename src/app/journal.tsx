@@ -43,10 +43,12 @@ function Journal() {
   const ado = isMinor(profil?.annee_naissance ?? null, Number(today.slice(0, 4)));
   const question = questionOfDay(ado ? j.questionsAdo : j.questionsAdulte, today, shift);
 
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization -- pas de React Compiler dans ce projet
   const load = useCallback(async () => {
     if (repo) setEntries(await repo.listJournal());
   }, [repo]);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- chargement ou resynchronisation asynchrone des données, voulu
     load().catch(() => {});
   }, [load]);
 

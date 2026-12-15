@@ -1,7 +1,7 @@
 // Clavier du code : gros boutons dans le tiers bas de l'écran, utilisable d'une main.
 // Les points se remplissent avec un petit rebond ; un code refusé fait trembler la ligne de points.
 import { Feather } from '@expo/vector-icons';
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Animated, StyleSheet, Text, View } from 'react-native';
 import { PIN_MAX_LENGTH, PIN_MIN_LENGTH } from '../security/pin.ts';
 import { useSession } from '../state/session';
@@ -10,7 +10,7 @@ import { isReducedMotion, NATIVE, PressableScale } from './motion';
 import { font } from './theme';
 
 function Dot({ on, color }: { on: boolean; color: string }) {
-  const v = useRef(new Animated.Value(on ? 1 : 0)).current;
+  const v = useState(() => new Animated.Value(on ? 1 : 0))[0];
   useEffect(() => {
     if (isReducedMotion()) v.setValue(on ? 1 : 0);
     else Animated.spring(v, { toValue: on ? 1 : 0, useNativeDriver: NATIVE, speed: 30, bounciness: 12 }).start();
@@ -27,7 +27,7 @@ export function PinPad({ value, onChange, onSubmit, busy, label, errorKey }: { v
   const L = useLayout();
   const KW = L.tablet ? 104 : 84;
   const KH = L.tablet ? 78 : 64;
-  const shake = useRef(new Animated.Value(0)).current;
+  const shake = useState(() => new Animated.Value(0))[0];
   useEffect(() => {
     if (!errorKey || isReducedMotion()) return;
     shake.setValue(0);

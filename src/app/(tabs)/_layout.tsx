@@ -5,9 +5,20 @@ import { Tabs } from 'expo-router';
 import { useSession } from '../../state/session';
 import { font } from '../../ui/theme';
 
+type IconName = ComponentProps<typeof Feather>['name'];
+
+function TabIcon({ name, color }: { name: IconName; color: ColorValue }) {
+  return <Feather name={name} size={22} color={typeof color === 'string' ? color : undefined} />;
+}
+
+function icon(name: IconName) {
+  return function TabBarIcon({ color }: { color: ColorValue }) {
+    return <TabIcon name={name} color={color} />;
+  };
+}
+
 export default function TabsLayout() {
   const { t, palette: p } = useSession();
-  const icon = (name: ComponentProps<typeof Feather>['name']) => ({ color }: { color: ColorValue }) => <Feather name={name} size={22} color={typeof color === "string" ? color : undefined} />;
   return (
     <Tabs
       screenOptions={{

@@ -20,7 +20,7 @@ export function AgePicker({ value, onChange, thisYear }: { value: number | null;
   const ages = Array.from({ length: AGE_MAX - AGE_MIN + 1 }, (_, i) => AGE_MIN + i);
   const [width, setWidth] = useState(0);
   const scrollRef = useRef<{ scrollTo?: (o: { x: number; animated: boolean }) => void } | null>(null);
-  const x = useRef(new Animated.Value(0)).current;
+  const x = useState(() => new Animated.Value(0))[0];
   const shown = value ?? 15;
   const pad = Math.max(0, (width - ITEM) / 2);
 
@@ -43,6 +43,7 @@ export function AgePicker({ value, onChange, thisYear }: { value: number | null;
 
   // Sur le web, la fin d'un défilement n'émet pas toujours d'événement : on suit la position.
   const webTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // eslint-disable-next-line react-hooks/refs -- refs lues seulement dans les callbacks (gestes/événements), jamais au rendu
   const onScroll = Animated.event([{ nativeEvent: { contentOffset: { x } } }], {
     useNativeDriver: NATIVE,
     listener:

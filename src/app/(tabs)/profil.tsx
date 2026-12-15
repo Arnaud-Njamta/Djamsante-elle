@@ -20,6 +20,7 @@ export default function Profil() {
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- chargement ou resynchronisation asynchrone des données, voulu
     setPseudo(profil?.pseudo ?? '');
     setYear(profil?.annee_naissance ? String(profil.annee_naissance) : '');
     setPremieres(profil?.premieres_regles ?? null);
