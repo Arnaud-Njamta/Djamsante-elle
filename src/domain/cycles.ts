@@ -70,18 +70,44 @@ export type Forecast =
       cyclesUtilises: number;
       peuFiable: boolean;
       cyclesExclus: Cycle[];
+      /** Estimation tirée de la durée habituelle déclarée, faute de 2 cycles notés (F15.4). */
+      provisoire: boolean;
     };
 
-export function forecastNextPeriod(periods: Periode[], profil: TypeProfil): Forecast {
+/** Élargissement de la fourchette provisoire, en jours de chaque côté (F15.4). */
+export const ELARGISSEMENT_PROVISOIRE = 3;
+
+export function forecastNextPeriod(periods: Periode[], profil: TypeProfil, habituel?: { dureeCycle?: number | null; today?: CivilDate }): Forecast {
   const all = cyclesFrom(periods);
   const exclus = all.filter((c) => !c.valide);
   const valides = all.filter((c) => c.valide).slice(-CYCLES_RETENUS);
-  if (valides.length < 2) return { status: 'aucune', raison: 'pas_assez_de_cycles', cyclesValides: valides.length, cyclesExclus: exclus };
+  const minimum = profil === 'adolescente' ? 4 : 2;
+  if (valides.length < 2) {
+    const d = habituel?.dureeCycle;
+    const last = sortPeriods(periods).at(-1);
+    if (!last || !d || d < CYCLE_MIN || d > CYCLE_MAX) return { status: 'aucune', raison: 'pas_assez_de_cycles', cyclesValides: valides.length, cyclesExclus: exclus };
+    // Faute d'historique : la durée déclarée, avec une fourchette plus large, marquée « provisoire ».
+    const demiLargeur = minimum + ELARGISSEMENT_PROVISOIRE;
+    let centre = addDays(last.date_debut, d);
+    // Si la date est déjà passée sans nouvelles règles notées, on projette le cycle suivant.
+    if (habituel?.today) while (addDays(centre, demiLargeur) < habituel.today) centre = addDays(centre, d);
+    return {
+      status: 'ok',
+      centre,
+      debut: addDays(centre, -demiLargeur),
+      fin: addDays(centre, demiLargeur),
+      moyenne: d,
+      demiLargeur,
+      cyclesUtilises: valides.length,
+      peuFiable: false,
+      cyclesExclus: exclus,
+      provisoire: true,
+    };
+  }
 
   const durees = valides.map((c) => c.duree);
   const moyenne = durees.reduce((a, b) => a + b, 0) / durees.length;
   const ecartType = Math.sqrt(durees.reduce((a, d) => a + (d - moyenne) ** 2, 0) / durees.length);
-  const minimum = profil === 'adolescente' ? 4 : 2;
   const demiLargeur = Math.min(7, Math.max(minimum, Math.round(ecartType)));
   const last = sortPeriods(periods).at(-1)!;
   const centre = addDays(last.date_debut, Math.round(moyenne));
@@ -95,6 +121,7 @@ export function forecastNextPeriod(periods: Periode[], profil: TypeProfil): Fore
     cyclesUtilises: valides.length,
     peuFiable: Math.max(...durees) - Math.min(...durees) > 10,
     cyclesExclus: exclus,
+    provisoire: false,
   };
 }
 

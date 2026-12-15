@@ -133,6 +133,7 @@ function Cycle() {
             )}
           </Card>
           <Button label={t.cycle.noterRessenti} kind="secondary" icon="edit-3" onPress={() => router.push('/ressenti')} />
+          <Button label={t.accueil.stats} kind="secondary" icon="bar-chart-2" onPress={() => router.push('/statistiques')} />
           <SignalCard signals={c.signals} />
         </View>
       </View>

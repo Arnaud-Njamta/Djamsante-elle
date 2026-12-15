@@ -38,7 +38,7 @@ export type Signal = { code: SignalCode; niveau: 1 | 2 | 3; version: string; dat
 
 const sig = (code: SignalCode, niveau: 1 | 2 | 3, date: CivilDate, valeur?: number): Signal => ({ code, niveau, version: RULES_VERSION, date, valeur });
 
-const SEUILS = {
+export const SEUILS = {
   adolescente: { cycleCourt: 21, cycleLong: 45, cycleLongRepete: 1, reglesLongues: 7 },
   adulte: { cycleCourt: 24, cycleLong: 38, cycleLongRepete: 3, reglesLongues: 8 },
 };

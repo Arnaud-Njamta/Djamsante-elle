@@ -58,6 +58,10 @@ export default function CreateCode() {
         langue: s.lang,
         theme: s.themePref,
         mode_discret: s.discret,
+        duree_cycle_habituelle: d.duree_cycle_habituelle,
+        duree_regles_habituelle: d.duree_regles_habituelle,
+        contraception: d.contraception,
+        diagnostics: d.diagnostics.filter((x) => x !== 'aucun'),
       });
       if (d.dernieres_regles) {
         // Fin inconnue, sauf si les règles ont commencé il y a moins de 8 jours : alors « en cours ».

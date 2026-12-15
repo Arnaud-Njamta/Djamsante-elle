@@ -78,6 +78,24 @@ const MIGRATIONS: string[] = [
     modifie_le TEXT NOT NULL
   );
   `,
+  // Version 2 : questionnaire adaptatif (M15) et journal intime (M11).
+  `
+  ALTER TABLE profil ADD COLUMN duree_cycle_habituelle INTEGER CHECK (duree_cycle_habituelle BETWEEN 15 AND 90);
+  ALTER TABLE profil ADD COLUMN duree_regles_habituelle INTEGER CHECK (duree_regles_habituelle BETWEEN 1 AND 15);
+  ALTER TABLE profil ADD COLUMN contraception TEXT;
+  ALTER TABLE profil ADD COLUMN diagnostics TEXT;
+  CREATE TABLE journal (
+    id TEXT PRIMARY KEY,
+    date TEXT NOT NULL,
+    texte TEXT NOT NULL CHECK (length(texte) <= 2000),
+    humeur TEXT,
+    etiquettes TEXT,
+    question TEXT,
+    cree_le TEXT NOT NULL,
+    modifie_le TEXT NOT NULL
+  );
+  CREATE INDEX journal_date ON journal (date);
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

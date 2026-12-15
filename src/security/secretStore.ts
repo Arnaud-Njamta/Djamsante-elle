@@ -30,6 +30,7 @@ export const SECRET_KEYS = {
   theme: 'dsf.pref.theme',
   discret: 'dsf.pref.discret',
   accueil: 'dsf.pref.accueil',
+  communaute: 'dsf.pref.communaute',
 } as const;
 
 export const ALL_SECRET_KEYS: readonly string[] = Object.values(SECRET_KEYS);

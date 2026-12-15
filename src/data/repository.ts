@@ -18,6 +18,23 @@ export type Profil = {
   langue: 'fr' | 'en';
   theme: 'systeme' | 'clair' | 'sombre';
   mode_discret: boolean;
+  /** Questionnaire adaptatif (M15), tous facultatifs. */
+  duree_cycle_habituelle?: number | null;
+  duree_regles_habituelle?: number | null;
+  contraception?: string | null;
+  diagnostics?: string[] | null;
+};
+
+export const JOURNAL_MAX = 2000;
+
+export type EntreeJournal = {
+  id: string;
+  date: CivilDate;
+  texte: string;
+  humeur: string | null;
+  etiquettes: string[];
+  question: string | null;
+  cree_le: string;
 };
 
 export type PeriodeRow = Periode & { id: string };
@@ -48,27 +65,70 @@ export class Repository {
 
   // --- Profil (une seule ligne) ---
   async getProfil(): Promise<Profil | null> {
-    const [row] = await this.db.all<Omit<Profil, 'mode_discret'> & { mode_discret: number }>('SELECT * FROM profil LIMIT 1;');
-    return row ? { ...row, mode_discret: !!row.mode_discret } : null;
+    const [row] = await this.db.all<Omit<Profil, 'mode_discret' | 'diagnostics'> & { mode_discret: number; diagnostics: string | null }>('SELECT * FROM profil LIMIT 1;');
+    return row ? { ...row, mode_discret: !!row.mode_discret, diagnostics: row.diagnostics ? (JSON.parse(row.diagnostics) as string[]) : null } : null;
   }
 
   async saveProfil(p: Omit<Profil, 'id'>): Promise<Profil> {
     const existing = await this.getProfil();
     const now = this.nowUtc();
-    const v = [p.pseudo, p.annee_naissance, p.premieres_regles, p.type_profil, p.regularite, p.douleurs, p.sujet_interet, p.langue, p.theme, p.mode_discret ? 1 : 0];
+    const v = [
+      p.pseudo,
+      p.annee_naissance,
+      p.premieres_regles,
+      p.type_profil,
+      p.regularite,
+      p.douleurs,
+      p.sujet_interet,
+      p.langue,
+      p.theme,
+      p.mode_discret ? 1 : 0,
+      p.duree_cycle_habituelle ?? null,
+      p.duree_regles_habituelle ?? null,
+      p.contraception ?? null,
+      p.diagnostics?.length ? JSON.stringify(p.diagnostics) : null,
+    ];
     if (existing) {
       await this.db.run(
-        `UPDATE profil SET pseudo=?, annee_naissance=?, premieres_regles=?, type_profil=?, regularite=?, douleurs=?, sujet_interet=?, langue=?, theme=?, mode_discret=?, modifie_le=? WHERE id=?;`,
+        `UPDATE profil SET pseudo=?, annee_naissance=?, premieres_regles=?, type_profil=?, regularite=?, douleurs=?, sujet_interet=?, langue=?, theme=?, mode_discret=?, duree_cycle_habituelle=?, duree_regles_habituelle=?, contraception=?, diagnostics=?, modifie_le=? WHERE id=?;`,
         [...v, now, existing.id],
       );
       return { ...p, id: existing.id };
     }
     const id = this.uuid();
     await this.db.run(
-      `INSERT INTO profil (pseudo, annee_naissance, premieres_regles, type_profil, regularite, douleurs, sujet_interet, langue, theme, mode_discret, id, cree_le, modifie_le) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?);`,
+      `INSERT INTO profil (pseudo, annee_naissance, premieres_regles, type_profil, regularite, douleurs, sujet_interet, langue, theme, mode_discret, duree_cycle_habituelle, duree_regles_habituelle, contraception, diagnostics, id, cree_le, modifie_le) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?);`,
       [...v, id, now, now],
     );
     return { ...p, id };
+  }
+
+  // --- Journal intime (M11) : jamais envoyé, ni à l'IA, ni dans l'étude, ni dans le résumé ---
+  async listJournal(): Promise<EntreeJournal[]> {
+    const rows = await this.db.all<{ id: string; date: string; texte: string; humeur: string | null; etiquettes: string | null; question: string | null; cree_le: string }>(
+      'SELECT id, date, texte, humeur, etiquettes, question, cree_le FROM journal ORDER BY date DESC, cree_le DESC;',
+    );
+    return rows.map((r) => ({ ...r, etiquettes: r.etiquettes ? (JSON.parse(r.etiquettes) as string[]) : [] }));
+  }
+
+  async saveJournal(e: Omit<EntreeJournal, 'id' | 'cree_le'> & { id?: string }): Promise<string> {
+    const texte = e.texte.trim();
+    if (!texte) throw new Error('texte_vide');
+    if (texte.length > JOURNAL_MAX) throw new Error('texte_trop_long');
+    if (e.date > this.today()) throw new Error('date_future');
+    const now = this.nowUtc();
+    const tags = e.etiquettes?.length ? JSON.stringify(e.etiquettes) : null;
+    if (e.id) {
+      await this.db.run('UPDATE journal SET date=?, texte=?, humeur=?, etiquettes=?, question=?, modifie_le=? WHERE id=?;', [e.date, texte, e.humeur ?? null, tags, e.question ?? null, now, e.id]);
+      return e.id;
+    }
+    const id = this.uuid();
+    await this.db.run('INSERT INTO journal (id, date, texte, humeur, etiquettes, question, cree_le, modifie_le) VALUES (?,?,?,?,?,?,?,?);', [id, e.date, texte, e.humeur ?? null, tags, e.question ?? null, now, now]);
+    return id;
+  }
+
+  async deleteJournal(id: string): Promise<void> {
+    await this.db.run('DELETE FROM journal WHERE id=?;', [id]);
   }
 
   // --- Périodes de règles ---
@@ -208,6 +268,7 @@ export class Repository {
       periodes: await this.listPeriodes(),
       flux: await this.listFlux(),
       ressentis: await this.listRessentis(),
+      journal: await this.listJournal(),
       consentements: await this.db.all('SELECT type, accorde, date FROM consentement ORDER BY date;'),
       signaux: await this.db.all('SELECT type, niveau, version_regles, date_detection, vu_le FROM signal ORDER BY date_detection;'),
     };

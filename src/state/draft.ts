@@ -10,6 +10,10 @@ export type Draft = {
   regularite: string | null;
   douleurs: string | null;
   sujet_interet: string | null;
+  duree_cycle_habituelle: number | null;
+  duree_regles_habituelle: number | null;
+  contraception: string | null;
+  diagnostics: string[];
 };
 
 export const emptyDraft = (): Draft => ({
@@ -19,6 +23,10 @@ export const emptyDraft = (): Draft => ({
   regularite: null,
   douleurs: null,
   sujet_interet: null,
+  duree_cycle_habituelle: null,
+  duree_regles_habituelle: null,
+  contraception: null,
+  diagnostics: [],
 });
 
 export const draft: { current: Draft } = { current: emptyDraft() };

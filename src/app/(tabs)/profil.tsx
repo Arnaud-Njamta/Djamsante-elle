@@ -1,5 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { Stepper } from '../../ui/choices';
+import { fill } from '../../i18n/index.ts';
 import { Alert, Share, TextInput, View } from 'react-native';
 import { classifyProfile, type PremieresRegles } from '../../domain/profile.ts';
 import type { Lang } from '../../i18n/index.ts';
@@ -14,6 +16,7 @@ export default function Profil() {
   const [pseudo, setPseudo] = useState(profil?.pseudo ?? '');
   const [year, setYear] = useState(profil?.annee_naissance ? String(profil.annee_naissance) : '');
   const [premieres, setPremieres] = useState<PremieresRegles | null>(profil?.premieres_regles ?? null);
+  const [cycle, setCycle] = useState<number | null>(profil?.duree_cycle_habituelle ?? null);
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
@@ -31,6 +34,7 @@ export default function Profil() {
       pseudo: pseudo.trim() || null,
       annee_naissance: y,
       premieres_regles: premieres,
+      duree_cycle_habituelle: cycle,
       // Une correction d'âge réapplique immédiatement la règle de classification (section 2).
       type_profil: classifyProfile({ birthYear: y, premieresRegles: premieres, currentYear }),
     });
@@ -106,6 +110,12 @@ export default function Profil() {
               { value: 'ne_sait_pas', label: t.questionnaire.premieresNeSaitPas },
             ]}
           />
+          {premieres === 'oui' ? (
+            <>
+              <Txt variant="h3">{t.questionnaire.dureeCycle}</Txt>
+              <Stepper value={cycle} onChange={setCycle} min={15} max={90} initial={28} unit={(n) => fill(t.questionnaire.jours, { n })} unknownLabel={t.questionnaire.nsp} />
+            </>
+          ) : null}
           <Button label={saved ? pr.sauve : pr.sauver} icon="check" onPress={saveProfil} />
         </Card>
       ) : s.hasPin ? (

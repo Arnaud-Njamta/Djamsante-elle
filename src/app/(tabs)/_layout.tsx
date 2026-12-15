@@ -20,9 +20,11 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="accueil" options={{ title: t.tabs.accueil, tabBarIcon: icon('home') }} />
       <Tabs.Screen name="cycle" options={{ title: t.tabs.cycle, tabBarIcon: icon('calendar') }} />
-      <Tabs.Screen name="assistant" options={{ title: t.tabs.assistant, tabBarIcon: icon('message-circle') }} />
-      <Tabs.Screen name="apprendre" options={{ title: t.tabs.apprendre, tabBarIcon: icon('book-open') }} />
+      <Tabs.Screen name="communaute" options={{ title: t.tabs.communaute, tabBarIcon: icon('users') }} />
+      <Tabs.Screen name="apprendre" options={{ title: t.tabs.apprendre, tabBarIcon: icon('file-text') }} />
       <Tabs.Screen name="profil" options={{ title: t.tabs.profil, tabBarIcon: icon('user') }} />
+      {/* L'assistant reste accessible depuis l'accueil, hors de la barre d'onglets. */}
+      <Tabs.Screen name="assistant" options={{ title: t.tabs.assistant, href: null }} />
     </Tabs>
   );
 }

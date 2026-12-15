@@ -7,7 +7,7 @@ export const light = {
   surface: '#FFFFFF',
   ink: '#241847',
   muted: '#6B6580',
-  line: '#E9E5EE',
+  line: '#ECE8F2',
   primary: '#5034A3',
   primary2: '#7055C6',
   onPrimary: '#FFFFFF',

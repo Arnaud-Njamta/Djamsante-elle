@@ -96,3 +96,36 @@ test('signaux : enregistrés une seule fois, avec la version des règles', async
   assert.equal(exp.signaux.length, 1);
   assert.equal(exp.ressentis.length, 1);
 });
+
+test('profil : champs du questionnaire adaptatif, diagnostics en liste', async () => {
+  const { repo } = await setup();
+  await repo.saveProfil({
+    pseudo: null, annee_naissance: 1995, premieres_regles: 'oui', type_profil: 'adulte',
+    regularite: 'oui', douleurs: 'souvent', sujet_interet: null, langue: 'fr', theme: 'systeme', mode_discret: false,
+    duree_cycle_habituelle: 30, duree_regles_habituelle: 5, contraception: 'aucune', diagnostics: ['endometriose'],
+  });
+  const p = await repo.getProfil();
+  assert.equal(p?.duree_cycle_habituelle, 30);
+  assert.equal(p?.duree_regles_habituelle, 5);
+  assert.deepEqual(p?.diagnostics, ['endometriose']);
+  await assert.rejects(repo.saveProfil({ ...p!, duree_cycle_habituelle: 200 }));
+});
+
+test('journal : écrire, modifier, supprimer ; refus du vide, du trop long et du futur', async () => {
+  const { repo, raw } = await setup();
+  const id = await repo.saveJournal({ date: '2026-12-14', texte: '  Une bonne journée  ', humeur: 'bien', etiquettes: ['école'], question: null });
+  let all = await repo.listJournal();
+  assert.equal(all.length, 1);
+  assert.equal(all[0].texte, 'Une bonne journée');
+  assert.deepEqual(all[0].etiquettes, ['école']);
+  await repo.saveJournal({ id, date: '2026-12-14', texte: 'Modifié', humeur: null, etiquettes: [], question: null });
+  all = await repo.listJournal();
+  assert.equal(all[0].texte, 'Modifié');
+  await assert.rejects(repo.saveJournal({ date: '2026-12-14', texte: '   ', humeur: null, etiquettes: [], question: null }), /texte_vide/);
+  await assert.rejects(repo.saveJournal({ date: '2026-12-14', texte: 'x'.repeat(2001), humeur: null, etiquettes: [], question: null }), /texte_trop_long/);
+  await assert.rejects(repo.saveJournal({ date: '2026-12-20', texte: 'demain', humeur: null, etiquettes: [], question: null }), /date_future/);
+  assert.equal((await repo.exportAll()).journal.length, 1);
+  await repo.deleteJournal(id);
+  assert.equal((await repo.listJournal()).length, 0);
+  raw.close();
+});

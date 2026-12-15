@@ -39,7 +39,7 @@ export function useCycle(): CycleData {
           periodes: sortPeriods(periodes) as PeriodeRow[],
           flux,
           ressentis,
-          forecast: forecastNextPeriod(periodes, profil.type_profil),
+          forecast: forecastNextPeriod(periodes, profil.type_profil, { dureeCycle: profil.duree_cycle_habituelle, today }),
           day: cycleDay(periodes, today),
           ongoing: ongoingPeriod(periodes) as PeriodeRow | undefined,
           signals,

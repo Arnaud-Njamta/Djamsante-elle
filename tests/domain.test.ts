@@ -181,3 +181,74 @@ test('niveau 2 : pas de premières règles à 15 ans', () => {
 test('niveau 1 : cycle à vérifier (saisie probablement incomplète)', () => {
   assert.deepEqual(codes(evaluateSignals(base({ periodes: periods('2026-01-01', [100]), today: '2026-04-20' }))), ['cycle_a_verifier']);
 });
+
+test('estimation provisoire : durée déclarée, fourchette élargie, remplacée dès 2 cycles', () => {
+  const une = [{ date_debut: '2026-12-02', date_fin: null }];
+  const f = forecastNextPeriod(une, 'adulte', { dureeCycle: 30, today: '2026-12-15' });
+  assert.equal(f.status, 'ok');
+  if (f.status !== 'ok') return;
+  assert.equal(f.provisoire, true);
+  assert.equal(f.centre, '2027-01-01');
+  assert.equal(f.demiLargeur, 5); // 2 + 3
+  const ado = forecastNextPeriod(une, 'adolescente', { dureeCycle: 30, today: '2026-12-15' });
+  assert.equal(ado.status === 'ok' && ado.demiLargeur, 7); // 4 + 3
+  // Date dépassée sans nouvelles règles : on projette le cycle suivant.
+  const tard = forecastNextPeriod(une, 'adulte', { dureeCycle: 30, today: '2027-01-20' });
+  assert.equal(tard.status === 'ok' && tard.centre, '2027-01-31');
+  // Sans durée déclarée ou durée hors bornes : pas d'estimation.
+  assert.equal(forecastNextPeriod(une, 'adulte').status, 'aucune');
+  assert.equal(forecastNextPeriod(une, 'adulte', { dureeCycle: 120 }).status, 'aucune');
+  // Avec 2 cycles notés, le calcul normal reprend la main.
+  const normal = forecastNextPeriod(periods('2026-01-01', [28, 28]), 'adulte', { dureeCycle: 35 });
+  assert.equal(normal.status === 'ok' && normal.provisoire, false);
+  assert.equal(normal.status === 'ok' && Math.round(normal.moyenne), 28);
+});
+
+test('questionnaire adaptatif : parcours selon l’âge, 10 questions au plus', async () => {
+  const { stepsFor, toneFor, MAX_QUESTIONS } = await import('../src/domain/questionnaire.ts');
+  assert.deepEqual(stepsFor(14, 'pas_encore'), ['age', 'premieres', 'sujet']);
+  const ado = stepsFor(15, 'oui');
+  assert.ok(ado.includes('rythme') && !ado.includes('contraception') && !ado.includes('diagnostics'));
+  const adulte = stepsFor(30, 'oui');
+  assert.ok(adulte.includes('dureeCycle') && adulte.includes('contraception'));
+  for (const s of [ado, adulte, stepsFor(null, 'oui')]) assert.ok(s.length <= MAX_QUESTIONS);
+  assert.equal(toneFor(12), 'ludique');
+  assert.equal(toneFor(18), 'sobre');
+  assert.equal(toneFor(null), 'sobre');
+});
+
+test('journal : question du jour stable, série de jours d’écriture', async () => {
+  const { questionOfDay, writingStreak } = await import('../src/domain/journal.ts');
+  const qs = ['a', 'b', 'c'];
+  assert.equal(questionOfDay(qs, '2026-12-15'), questionOfDay(qs, '2026-12-15'));
+  assert.notEqual(questionOfDay(qs, '2026-12-15'), questionOfDay(qs, '2026-12-15', 1));
+  assert.notEqual(questionOfDay(qs, '2026-12-15'), questionOfDay(qs, '2026-12-16'));
+  assert.equal(writingStreak(['2026-12-15', '2026-12-14', '2026-12-13', '2026-12-10'], '2026-12-15'), 3);
+  assert.equal(writingStreak(['2026-12-14', '2026-12-13'], '2026-12-15'), 2); // pas encore écrit aujourd'hui
+  assert.equal(writingStreak(['2026-12-12'], '2026-12-15'), 0);
+});
+
+test('statistiques : moyennes, régularité, douleur par jour du cycle, symptômes', async () => {
+  const { computeStats } = await import('../src/domain/stats.ts');
+  const per = periods('2026-06-01', [28, 30, 27, 29]);
+  const ressentis: Ressenti[] = [
+    { date: '2026-06-01', douleur: 8, symptomes: ['maux_de_tete'] },
+    { date: '2026-06-29', douleur: 6 }, // jour 1 du 2e cycle
+    { date: '2026-06-30', douleur: 3 },
+    { date: '2026-09-23', douleur: 9, symptomes: ['maux_de_tete', 'nausees'] },
+  ];
+  const s = computeStats({ periodes: per, ressentis, today: '2026-10-20', profil: 'adulte' });
+  assert.equal(s.cycles.length, 4);
+  assert.equal(s.cycleMoyen, 28.5);
+  assert.equal(s.cycleMin, 27);
+  assert.equal(s.cycleMax, 30);
+  assert.equal(s.regularite, 'reguliere');
+  assert.equal(s.reglesMoyennes, 5);
+  assert.ok(Math.abs((s.douleurParJour[0] ?? 0) - 23 / 3) < 1e-9); // jours 1 : 8, 6, 9
+  assert.equal(s.douleurParJour[1], 3);
+  assert.equal(s.douleurParJour.length >= 28, true);
+  assert.deepEqual(s.symptomes[0], { code: 'maux_de_tete', n: 1 }); // 90 derniers jours seulement
+  assert.equal(s.joursDouleurForte90, 1);
+  assert.deepEqual(s.repere, { cycleMin: 24, cycleMax: 38, reglesMax: 8 });
+  assert.equal(computeStats({ periodes: [], ressentis: [], today: '2026-10-20', profil: 'adolescente' }).regularite, 'inconnue');
+});

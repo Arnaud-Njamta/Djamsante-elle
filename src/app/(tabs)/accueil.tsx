@@ -82,7 +82,7 @@ function Accueil() {
                 <>
                   <Txt variant="eyebrow">{t.accueil.prochaines}</Txt>
                   <Txt variant={L.tablet ? 'title' : 'h2'}>{fill(t.accueil.entre, { debut: formatDayMonth(lang, fc.debut), fin: formatDayMonth(lang, fc.fin) })}</Txt>
-                  <Txt variant="small">{fill(t.accueil.estimation, { n: fc.cyclesUtilises })}</Txt>
+                  {fc.provisoire ? <Note icon="info">{t.accueil.provisoire}</Note> : <Txt variant="small">{fill(t.accueil.estimation, { n: fc.cyclesUtilises })}</Txt>}
                   {fc.peuFiable ? <Note tone="warning">{t.accueil.peuFiable}</Note> : null}
                 </>
               ) : c.periodes.length ? (
@@ -101,8 +101,10 @@ function Accueil() {
       <Txt variant="h2" style={{ marginTop: 8 }}>
         {t.accueil.pourToi}
       </Txt>
-      <Grid cols={L.wide ? 4 : 2}>
+      <Grid cols={L.wide ? 3 : 2}>
         <Tile icon="edit-3" title={t.accueil.ressenti} subtitle={t.accueil.ressentiSous} onPress={() => router.push('/ressenti')} />
+        <Tile icon="book" title={t.accueil.journal} subtitle={t.accueil.journalSous} onPress={() => router.push('/journal')} />
+        {type !== 'avant_regles' ? <Tile icon="bar-chart-2" title={t.accueil.stats} subtitle={t.accueil.statsSous} onPress={() => router.push('/statistiques')} /> : null}
         <Tile icon="message-circle" title={t.accueil.question} subtitle={t.accueil.questionSous} onPress={() => router.push('/assistant')} />
         <Tile icon="book-open" title={t.accueil.comprendre} subtitle={t.accueil.comprendreSous} onPress={() => router.push('/apprendre')} />
         <Tile icon="phone-call" title={t.accueil.aide} subtitle={t.accueil.aideSous} onPress={() => router.push('/aide')} tone="danger" />
