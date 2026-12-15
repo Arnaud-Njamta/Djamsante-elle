@@ -1,112 +1,149 @@
-// Actualités (M13) et bibliothèque : espace public, lisible sans code, aucune donnée personnelle lue ni affichée.
-// Mise en page de magazine : une, articles de l'équipe et des pros, témoignages validés, bibliothèque.
+// Magazine « À découvrir » (M13) : espace public, lisible sans code, aucune donnée personnelle lue ni envoyée.
+// Une, dossiers, sélection, infographie, interviews, recommandations, témoignages validés, puis la bibliothèque.
+import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { community, type Publication } from '../../community/api.ts';
-import { AuthorLine } from '../../ui/PostCard';
 import { ARTICLES, THEMES, type Theme } from '../../content/articles';
+import { DOSSIERS, visibleMagazine, type Categorie } from '../../content/magazine';
 import { fill } from '../../i18n/index.ts';
 import { useSession } from '../../state/session';
-import { Feather } from '@expo/vector-icons';
-import { Card, Choice, Grid, Pill, Screen, TopBar, Txt, type IconName } from '../../ui/components';
-import { NdopPattern, Portrait } from '../../ui/Illustration';
+import { Card, Grid, Note, Pill, Screen, TopBar, Txt, type IconName } from '../../ui/components';
+import { Portrait } from '../../ui/Illustration';
+import { Chip, HScroll, SectionTitle } from '../../ui/kit';
 import { useLayout } from '../../ui/layout';
-import { font, radius } from '../../ui/theme';
+import { DossierCard, MagCard } from '../../ui/MagCard';
+import { AuthorLine } from '../../ui/PostCard';
+import { editorial, font, radius } from '../../ui/theme';
 
 const THEME_ICON: Record<Theme, IconName> = { premieres_regles: 'star', cycle: 'refresh-cw', douleurs: 'activity', hygiene: 'droplet', sante: 'heart', bien_etre: 'sun', parent: 'users' };
-
+const CATS: Categorie[] = ['cycle', 'sante', 'corps', 'bien_etre', 'conseils', 'societe'];
 const norm = (x: string) => x.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
-export default function Apprendre() {
-  const { t, lang, palette: p } = useSession();
+export default function Magazine() {
+  const { t, lang, palette: p, profil } = useSession();
   const L = useLayout();
+  const m = t.social.magazine;
   const [q, setQ] = useState('');
+  const [cat, setCat] = useState<Categorie | null>(null);
   const [theme, setTheme] = useState<Theme | 'tous'>('tous');
-  const list = ARTICLES.filter((a) => a.theme !== 'parent')
-    .filter((a) => theme === 'tous' || a.theme === theme)
-    .filter((a) => !q.trim() || norm(`${a.titre[lang]} ${a.resume[lang]} ${a.corps[lang].join(' ')}`).includes(norm(q.trim())));
-  const themes = (Object.keys(THEMES) as Theme[]).filter((k) => k !== 'parent');
-  const [news, setNews] = useState<Publication[]>([]);
+  const [temoignages, setTemoignages] = useState<Publication[]>([]);
   useEffect(() => {
-    community.articles().then(setNews).catch(() => {});
+    community.articles().then(setTemoignages).catch(() => {});
   }, []);
-  const a = t.actualites;
-  const match = (x: Publication) => !q.trim() || norm(`${x.titre ?? ''} ${x.texte}`).includes(norm(q.trim()));
-  const une = news.find((x) => x.aLaUne && match(x));
-  const equipe = news.filter((x) => x !== une && x.auteur.role !== 'membre' && match(x));
-  const temoignages = news.filter((x) => x !== une && x.auteur.role === 'membre' && match(x));
-  const excerpt = (x: Publication) => x.texte.split('\n')[0].slice(0, 180);
+
+  const adulte = profil?.type_profil === 'adulte';
+  const items = visibleMagazine(adulte);
+  const search = q.trim() ? norm(q.trim()) : '';
+  const filtering = !!search || !!cat;
+  const results = items.filter((x) => (!cat || x.categorie === cat) && (!search || norm(`${x.titre} ${x.chapo} ${x.blocs.map((b) => JSON.stringify(b)).join(' ')}`).includes(search)));
+  const une = items.find((x) => x.une) ?? items[0];
+  const selection = items.filter((x) => x.selection && x !== une && x.format !== 'interview');
+  const interviews = items.filter((x) => x.format === 'interview');
+  const infographie = items.find((x) => x.format === 'infographie');
+  const reco = profil
+    ? items.filter((x) => x !== une && (profil.type_profil === 'adulte' ? x.audience !== 'ado' : x.audience !== 'adulte')).filter((x) => !selection.includes(x) && !interviews.includes(x) && x !== infographie).slice(0, 3)
+    : [];
+  const themes = (Object.keys(THEMES) as Theme[]).filter((k) => k !== 'parent');
+  const library = ARTICLES.filter((a) => a.theme !== 'parent')
+    .filter((a) => theme === 'tous' || a.theme === theme)
+    .filter((a) => !search || norm(`${a.titre[lang]} ${a.resume[lang]} ${a.corps[lang].join(' ')}`).includes(search));
+  const cols = L.split ? 3 : L.wide ? 2 : 1;
+  const dossierW = L.tablet ? 380 : 290;
 
   return (
     <Screen header={<TopBar onHelp={() => router.push('/aide')} />}>
-      <Txt variant="eyebrow">{a.eyebrow}</Txt>
-      <Txt variant={L.tablet ? 'big' : 'title'}>{a.titre}</Txt>
-      <Txt variant="muted">{a.sousTitre}</Txt>
-      <TextInput
-        value={q}
-        onChangeText={setQ}
-        placeholder={t.apprendre.recherche}
-        placeholderTextColor={p.muted}
-        accessibilityLabel={t.apprendre.recherche}
-        style={{ borderWidth: 1, borderColor: p.line, borderRadius: radius.chip, padding: 14, fontFamily: font.regular, fontSize: 16, color: p.ink, backgroundColor: p.surface }}
-      />
+      <Txt variant="eyebrow">{m.eyebrow}</Txt>
+      <Text accessibilityRole="header" style={{ fontFamily: editorial.bold, fontSize: L.tablet ? 48 : 36, lineHeight: L.tablet ? 54 : 42, letterSpacing: -0.6, color: p.ink }}>
+        {m.titre}
+      </Text>
+      <Txt variant="muted">{m.sousTitre}</Txt>
+      {lang === 'en' ? <Note icon="globe">{m.langue}</Note> : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: p.line, borderRadius: radius.chip, backgroundColor: p.surface, paddingHorizontal: 14 }}>
+        <Feather name="search" size={18} color={p.muted} />
+        <TextInput
+          value={q}
+          onChangeText={setQ}
+          placeholder={m.recherche}
+          placeholderTextColor={p.muted}
+          accessibilityLabel={m.recherche}
+          style={{ flex: 1, paddingVertical: 14, paddingHorizontal: 10, fontFamily: font.regular, fontSize: 16, color: p.ink }}
+        />
+        {q ? <Feather name="x" size={18} color={p.muted} onPress={() => setQ('')} accessibilityLabel={t.social.actions.fermer} /> : null}
+      </View>
+      <HScroll>
+        <Chip label={t.social.tout} on={!cat} onPress={() => setCat(null)} />
+        {CATS.map((c) => (
+          <Chip key={c} label={m.categories[c]} on={cat === c} onPress={() => setCat(cat === c ? null : c)} />
+        ))}
+      </HScroll>
 
-      {une ? (
-        <Card onPress={() => router.push(`/actualite/${une.id}`)} label={une.titre} style={{ padding: 0, overflow: 'hidden' }}>
-          <LinearGradient colors={[p.heroFrom, p.heroTo]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: L.tablet ? 32 : 22, gap: 10, minHeight: L.tablet ? 240 : 190, justifyContent: 'flex-end' }}>
-            <NdopPattern />
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <View style={{ backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
-                <Text style={{ fontFamily: font.extrabold, fontSize: 12, color: '#5034A3' }}>{a.aLaUne.toUpperCase()}</Text>
-              </View>
-              {une.demo ? (
-                <View style={{ backgroundColor: '#FFFFFF33', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
-                  <Text style={{ fontFamily: font.bold, fontSize: 12, color: '#FFFFFF' }}>{a.exemple}</Text>
-                </View>
-              ) : null}
-            </View>
-            <Txt variant={L.tablet ? 'big' : 'title'} color="#FFFFFF">
-              {une.titre}
-            </Txt>
-            <Txt color="#EEE9FF">{excerpt(une)}</Txt>
-          </LinearGradient>
-          <View style={{ padding: L.tablet ? 24 : 18 }}>
-            <AuthorLine a={une.auteur} date={une.date} extra={fill(t.apprendre.lecture, { n: une.minutes ?? 2 })} />
-          </View>
-        </Card>
-      ) : null}
+      {filtering ? (
+        <>
+          {results.length === 0 && library.length === 0 ? <Txt variant="muted">{m.aucun}</Txt> : null}
+          {results.map((x) => (
+            <MagCard key={x.id} item={x} layout="row" />
+          ))}
+        </>
+      ) : (
+        <>
+          {une ? <MagCard item={une} layout="une" /> : null}
 
-      {equipe.length ? <Txt variant="h2">{a.equipe}</Txt> : null}
-      {equipe.length ? (
-        <Grid>
-          {equipe.map((x) => (
-            <Card key={x.id} fill onPress={() => router.push(`/actualite/${x.id}`)} label={x.titre}>
-              <Pill label={t.communaute.rubriques[x.rubrique]} tone="mint" />
-              <Txt variant="h2">{x.titre}</Txt>
-              <Txt variant="muted">{excerpt(x)}</Txt>
-              <AuthorLine a={x.auteur} date={x.date} extra={fill(t.apprendre.lecture, { n: x.minutes ?? 2 })} />
+          <SectionTitle title={m.dossiers} />
+          <HScroll gap={14}>
+            {DOSSIERS.map((d) => (
+              <DossierCard key={d.id} d={d} width={dossierW} />
+            ))}
+          </HScroll>
+
+          <SectionTitle title={m.selection} />
+          <Grid cols={cols}>
+            {selection.map((x) => (
+              <MagCard key={x.id} item={x} />
+            ))}
+          </Grid>
+
+          {infographie ? (
+            <>
+              <SectionTitle title={m.infographie} />
+              <MagCard item={infographie} layout="row" />
+            </>
+          ) : null}
+
+          {interviews.length ? <SectionTitle title={m.interviews} /> : null}
+          <Grid cols={L.wide ? 2 : 1}>
+            {interviews.map((x) => (
+              <MagCard key={x.id} item={x} layout="row" />
+            ))}
+          </Grid>
+
+          {reco.length ? <SectionTitle title={m.pourToi} /> : null}
+          {reco.map((x) => (
+            <MagCard key={x.id} item={x} layout="row" />
+          ))}
+
+          {temoignages.length ? <SectionTitle title={m.temoignages} /> : null}
+          {temoignages.map((x) => (
+            <Card key={x.id} onPress={() => router.push(`/actualite/${x.id}`)} label={x.titre} style={{ backgroundColor: p.periodSoft, borderColor: p.periodSoft }}>
+              <Text style={{ fontFamily: editorial.bold, fontSize: 52, lineHeight: 52, color: p.period }}>“</Text>
+              <Text style={{ fontFamily: editorial.bold, fontSize: L.tablet ? 24 : 20, lineHeight: L.tablet ? 30 : 26, color: p.ink }}>{x.titre}</Text>
+              <Txt variant="muted">{x.texte.split('\n')[0].slice(0, 180)}</Txt>
+              <AuthorLine a={x.auteur} date={x.date} extra={fill(m.minutes, { n: x.minutes ?? 2 })} />
             </Card>
           ))}
-        </Grid>
-      ) : null}
+        </>
+      )}
 
-      {temoignages.length ? <Txt variant="h2">{a.temoignages}</Txt> : null}
-      {temoignages.map((x) => (
-        <Card key={x.id} onPress={() => router.push(`/actualite/${x.id}`)} label={x.titre} style={{ backgroundColor: p.periodSoft, borderColor: p.periodSoft }}>
-          <Text style={{ fontFamily: font.extrabold, fontSize: 40, lineHeight: 40, color: p.period }}>“</Text>
-          <Txt variant="h2">{x.titre}</Txt>
-          <Txt variant="muted">{excerpt(x)}</Txt>
-          <AuthorLine a={x.auteur} date={x.date} />
-        </Card>
-      ))}
-
-      <Txt variant="h2">{a.bibliotheque}</Txt>
-      <Choice<Theme | 'tous'> value={theme} onChange={setTheme} options={[{ value: 'tous', label: t.apprendre.tous }, ...themes.map((k) => ({ value: k, label: THEMES[k][lang] }))]} />
-      {list.length === 0 ? <Txt variant="muted">{t.apprendre.aucun}</Txt> : null}
-      <Grid>
-        {list.map((a) => (
+      <SectionTitle title={m.bibliotheque} />
+      <HScroll gap={8}>
+        <Chip label={t.apprendre.tous} on={theme === 'tous'} onPress={() => setTheme('tous')} />
+        {themes.map((k) => (
+          <Chip key={k} label={THEMES[k][lang]} on={theme === k} onPress={() => setTheme(k)} />
+        ))}
+      </HScroll>
+      <Grid cols={L.wide ? 2 : 1}>
+        {library.map((a) => (
           <Card key={a.id} fill onPress={() => router.push(`/article/${a.id}`)} label={a.titre[lang]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: p.lavender, alignItems: 'center', justifyContent: 'center' }}>

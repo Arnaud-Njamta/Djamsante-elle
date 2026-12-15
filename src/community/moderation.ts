@@ -2,11 +2,18 @@
 // et de nouveau par le serveur (le téléphone n'est jamais seul juge).
 export type Espace = 'ado' | 'adulte';
 export type TypePublication = 'publication' | 'article';
-export type Refus = 'numero' | 'lien' | 'contact' | 'insulte' | 'vente' | 'vide' | 'trop_long';
+export type Refus = 'numero' | 'lien' | 'contact' | 'insulte' | 'vente' | 'vide' | 'trop_long' | 'consentement';
 export type Verdict = { statut: 'publie' | 'en_attente' } | { statut: 'refuse'; raison: Refus };
 
 export const AGE_MIN_COMMUNAUTE = 13;
-export const LIMITES = { publication: 1000, article: 8000, titre: 120, reponse: 500 } as const;
+export const LIMITES = { publication: 1000, article: 8000, titre: 120, reponse: 500, bio: 140 } as const;
+
+/** Motifs de signalement proposés (F12.6). « danger » remonte en priorité haute. */
+export const MOTIFS_SIGNALEMENT = ['danger', 'harcelement', 'donnees_perso', 'faux_conseil', 'vente', 'inapproprie', 'autre'] as const;
+export type MotifSignalement = (typeof MOTIFS_SIGNALEMENT)[number];
+
+/** Aucune messagerie privée en V1, et jamais pour les mineures (F12.4). */
+export const MESSAGES_PRIVES = { ado: false, adulte: false } as const;
 
 /** Espace attribué selon l'année de naissance ; pas d'accès sous 13 ans ni sans âge. */
 export function espaceFor(birthYear: number | null | undefined, currentYear: number): Espace | null {

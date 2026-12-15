@@ -66,6 +66,9 @@ export const font = {
   extrabold: 'Manrope_800ExtraBold',
 };
 
+/** Typographie éditoriale du magazine (titres seulement) ; Manrope reste la police de l'interface. */
+export const editorial = { semibold: 'Fraunces_600SemiBold', bold: 'Fraunces_700Bold' };
+
 export const radius = { card: 24, hero: 28, button: 16, chip: 13, pill: 999 };
 export const space = (n: number) => n * 4;
 export const SCREEN_PADDING = 20;

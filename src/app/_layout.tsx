@@ -1,4 +1,5 @@
 import { Manrope_400Regular, Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold, useFonts } from '@expo-google-fonts/manrope';
+import { Fraunces_600SemiBold, Fraunces_700Bold } from '@expo-google-fonts/fraunces';
 import { Stack } from 'expo-router';
 import { enableAppSwitcherProtectionAsync, usePreventScreenCapture } from 'expo-screen-capture';
 import { StatusBar } from 'expo-status-bar';
@@ -34,7 +35,7 @@ export default function RootLayout() {
   useEffect(() => {
     if (Platform.OS === 'ios') enableAppSwitcherProtectionAsync(1.0).catch(() => {});
   }, []);
-  const [loaded] = useFonts({ Manrope_400Regular, Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold });
+  const [loaded] = useFonts({ Manrope_400Regular, Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold, Fraunces_600SemiBold, Fraunces_700Bold });
   if (!loaded) return null;
   return (
     <SafeAreaProvider>

@@ -96,6 +96,27 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX journal_date ON journal (date);
   `,
+  // Version 3 : communauté et magazine (M12, M13). Brouillons et enregistrements restent chiffrés
+  // sur le téléphone : ce qu'on lit ou garde de côté peut en dire long sur sa santé.
+  `
+  CREATE TABLE brouillon (
+    id TEXT PRIMARY KEY,
+    nature TEXT NOT NULL,
+    cercle TEXT NOT NULL,
+    titre TEXT,
+    texte TEXT NOT NULL CHECK (length(texte) <= 8000),
+    anonyme INTEGER NOT NULL DEFAULT 1,
+    cree_le TEXT NOT NULL,
+    modifie_le TEXT NOT NULL
+  );
+  CREATE TABLE enregistrement (
+    id TEXT PRIMARY KEY,
+    cible TEXT NOT NULL UNIQUE,
+    type TEXT NOT NULL CHECK (type IN ('publication','magazine','masque')),
+    cree_le TEXT NOT NULL,
+    modifie_le TEXT NOT NULL
+  );
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

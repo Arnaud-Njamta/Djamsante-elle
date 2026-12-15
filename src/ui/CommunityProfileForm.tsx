@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import type { ProfilCommunaute } from '../community/api.ts';
-import type { Espace } from '../community/moderation.ts';
+import { LIMITES, screenText, type Espace } from '../community/moderation.ts';
 import { AVATARS, COULEURS } from '../state/communityProfile';
 import { useSession } from '../state/session';
 import { OptionList } from './choices';
@@ -18,6 +18,8 @@ export function CommunityProfileForm({ espace, initial, onSave, cta }: { espace:
   const [nom, setNom] = useState(initial?.nomReel ?? '');
   const [avatar, setAvatar] = useState(initial?.avatar ?? AVATARS[0]);
   const [couleur, setCouleur] = useState(initial?.couleur ?? COULEURS[0]);
+  const [bio, setBio] = useState(initial?.bio ?? '');
+  const bioRefus = bio.trim() ? screenText(bio) : null;
   const [busy, setBusy] = useState(false);
   const input = { borderWidth: 1, borderColor: p.line, borderRadius: radius.chip, padding: 14, fontFamily: font.regular, fontSize: 16, color: p.ink, backgroundColor: p.surface } as const;
 
@@ -47,6 +49,13 @@ export function CommunityProfileForm({ espace, initial, onSave, cta }: { espace:
       ) : (
         <Note icon="shield">{c.nomReelAdo}</Note>
       )}
+      {pub ? (
+        <>
+          <Txt variant="h3">{t.social.profil.bio}</Txt>
+          <TextInput value={bio} onChangeText={(v) => setBio(v.slice(0, LIMITES.bio))} placeholder={t.social.profil.bioPlaceholder} placeholderTextColor={p.muted} multiline accessibilityLabel={t.social.profil.bio} style={[input, { minHeight: 70, textAlignVertical: 'top' }]} />
+          {bioRefus ? <Note tone="warning" icon="alert-triangle">{c.refus[bioRefus]}</Note> : null}
+        </>
+      ) : null}
       <Txt variant="h3">{c.avatar}</Txt>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {AVATARS.map((a) => (
@@ -81,11 +90,11 @@ export function CommunityProfileForm({ espace, initial, onSave, cta }: { espace:
         label={cta}
         icon="check"
         busy={busy}
-        disabled={!pseudo.trim()}
+        disabled={!pseudo.trim() || !!bioRefus}
         onPress={async () => {
           setBusy(true);
           try {
-            await onSave({ espace, public: pub, pseudo, nomReel: espace === 'adulte' && pub ? nom : null, avatar, couleur });
+            await onSave({ espace, public: pub, pseudo, nomReel: espace === 'adulte' && pub ? nom : null, avatar, couleur, bio: pub ? bio.trim() || undefined : undefined, charte: true });
           } finally {
             setBusy(false);
           }

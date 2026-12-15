@@ -103,6 +103,7 @@ export function OptionList<T extends string>({ options, value, onChange, multipl
             >
               {sel ? <Feather name="check" size={13} color={p.onPrimary} /> : null}
             </View>
+            {o.emoji ? <Text style={{ fontSize: 22 }}>{o.emoji}</Text> : null}
             <View style={{ flex: 1 }}>
               <Text style={{ fontFamily: font.bold, fontSize: Math.round(16 * L.scale), color: p.ink }}>{o.label}</Text>
               {o.hint ? <Text style={{ fontFamily: font.regular, fontSize: 14, color: p.muted, marginTop: 2 }}>{o.hint}</Text> : null}

@@ -27,6 +27,9 @@ export type Profil = {
 
 export const JOURNAL_MAX = 2000;
 
+export type BrouillonLocal = { id: string; nature: string; cercle: string; titre: string | null; texte: string; anonyme: boolean; modifie_le: string };
+export type TypeEnregistrement = 'publication' | 'magazine' | 'masque';
+
 export type EntreeJournal = {
   id: string;
   date: CivilDate;
@@ -129,6 +132,52 @@ export class Repository {
 
   async deleteJournal(id: string): Promise<void> {
     await this.db.run('DELETE FROM journal WHERE id=?;', [id]);
+  }
+
+  // --- Communauté (M12) : brouillons et enregistrements, jamais envoyés ---
+  async listBrouillons(): Promise<BrouillonLocal[]> {
+    const rows = await this.db.all<Omit<BrouillonLocal, 'anonyme'> & { anonyme: number }>('SELECT id, nature, cercle, titre, texte, anonyme, modifie_le FROM brouillon ORDER BY modifie_le DESC;');
+    return rows.map((r) => ({ ...r, anonyme: !!r.anonyme }));
+  }
+
+  async saveBrouillon(b: Omit<BrouillonLocal, 'id' | 'modifie_le'> & { id?: string }): Promise<string> {
+    const texte = b.texte.trim();
+    if (!texte && !b.titre?.trim()) throw new Error('texte_vide');
+    if (texte.length > 8000) throw new Error('texte_trop_long');
+    const now = this.nowUtc();
+    const titre = b.titre?.trim() || null;
+    if (b.id) {
+      await this.db.run('UPDATE brouillon SET nature=?, cercle=?, titre=?, texte=?, anonyme=?, modifie_le=? WHERE id=?;', [b.nature, b.cercle, titre, texte, b.anonyme ? 1 : 0, now, b.id]);
+      return b.id;
+    }
+    const id = this.uuid();
+    await this.db.run('INSERT INTO brouillon (id, nature, cercle, titre, texte, anonyme, cree_le, modifie_le) VALUES (?,?,?,?,?,?,?,?);', [id, b.nature, b.cercle, titre, texte, b.anonyme ? 1 : 0, now, now]);
+    return id;
+  }
+
+  async deleteBrouillon(id: string): Promise<void> {
+    await this.db.run('DELETE FROM brouillon WHERE id=?;', [id]);
+  }
+
+  async listEnregistrements(type?: TypeEnregistrement): Promise<{ cible: string; type: TypeEnregistrement; cree_le: string }[]> {
+    const rows = type
+      ? await this.db.all<{ cible: string; type: TypeEnregistrement; cree_le: string }>('SELECT cible, type, cree_le FROM enregistrement WHERE type=? ORDER BY cree_le DESC;', [type])
+      : await this.db.all<{ cible: string; type: TypeEnregistrement; cree_le: string }>('SELECT cible, type, cree_le FROM enregistrement ORDER BY cree_le DESC;');
+    // La clé stockée est « type:cible » : une même publication peut être enregistrée et masquée.
+    return rows.map((r) => ({ ...r, cible: r.cible.slice(r.type.length + 1) }));
+  }
+
+  /** Ajoute ou retire un enregistrement ; renvoie l'état final. */
+  async toggleEnregistrement(id: string, type: TypeEnregistrement): Promise<boolean> {
+    const cible = `${type}:${id}`;
+    const found = await this.db.all<{ id: string }>('SELECT id FROM enregistrement WHERE cible=?;', [cible]);
+    if (found.length) {
+      await this.db.run('DELETE FROM enregistrement WHERE cible=?;', [cible]);
+      return false;
+    }
+    const now = this.nowUtc();
+    await this.db.run('INSERT INTO enregistrement (id, cible, type, cree_le, modifie_le) VALUES (?,?,?,?,?);', [this.uuid(), cible, type, now, now]);
+    return true;
   }
 
   // --- Périodes de règles ---
@@ -269,6 +318,8 @@ export class Repository {
       flux: await this.listFlux(),
       ressentis: await this.listRessentis(),
       journal: await this.listJournal(),
+      brouillons: await this.listBrouillons(),
+      enregistrements: await this.listEnregistrements(),
       consentements: await this.db.all('SELECT type, accorde, date FROM consentement ORDER BY date;'),
       signaux: await this.db.all('SELECT type, niveau, version_regles, date_detection, vu_le FROM signal ORDER BY date_detection;'),
     };

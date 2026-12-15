@@ -1,4 +1,6 @@
 // Textes en français : tutoiement, phrases courtes, jamais de diagnostic (section 5, « Contenus »).
+import { socialFr } from './social.fr.ts';
+
 export const fr = {
   brand: 'DjamSanté',
   brandDiscret: 'Mon carnet',
@@ -244,6 +246,7 @@ export const fr = {
       vente: 'La vente de médicaments ou de produits est interdite.',
       vide: 'Ton message est vide.',
       trop_long: 'Ton message est trop long.',
+      consentement: 'Coche les engagements avant d’envoyer.',
     },
   },
   actualites: {
@@ -274,7 +277,8 @@ export const fr = {
     pasDeCode: 'Pour garder ton suivi privé, crée d’abord un code.',
     creer: 'Créer mon code',
   },
-  tabs: { accueil: 'Accueil', cycle: 'Mon cycle', communaute: 'Communauté', assistant: 'Assistant', apprendre: 'Actualités', profil: 'Profil' },
+  social: socialFr,
+  tabs: { accueil: 'Accueil', cycle: 'Mon cycle', communaute: 'Communauté', assistant: 'Assistant', apprendre: 'Magazine', profil: 'Profil' },
   accueil: {
     eyebrow: 'Ton espace',
     bonjour: 'Bonjour {nom}',

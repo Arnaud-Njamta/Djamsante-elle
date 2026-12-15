@@ -1,107 +1,165 @@
-// Communauté (M12) : deux espaces séparés par âge, profil public ou privé, publications modérées.
-import { router, useFocusEffect } from 'expo-router';
+// Communauté (M12) : « Les voix », « Cercles », « On en parle ? ». Deux espaces étanches selon l'âge,
+// pensés chacun pour leur public : ludique et très protégé pour les 13-17 ans, sobre pour les adultes.
+import { Feather } from '@expo/vector-icons';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { View } from 'react-native';
-import { community, RUBRIQUES, type Publication, type Rubrique } from '../../community/api.ts';
-import { espaceFor } from '../../community/moderation.ts';
+import { CercleCard, CommunityHero, QuestionTeaser } from '../../ui/community';
+import { Text, View } from 'react-native';
+import { cerclesFor, community, NATURES, type Nature, type ProfilCommunaute } from '../../community/api.ts';
+import { espaceFor, type Espace } from '../../community/moderation.ts';
 import { useCommunityProfile } from '../../state/communityProfile';
 import { useSession } from '../../state/session';
 import { CommunityProfileForm } from '../../ui/CommunityProfileForm';
-import { Button, Card, Choice, Note, Screen, TopBar, Txt } from '../../ui/components';
-import { NdopPattern, Portrait } from '../../ui/Illustration';
+import { Button, Card, Grid, IconButton, Note, Screen, TopBar, Txt } from '../../ui/components';
+
+import { CheckRow, Chip, HScroll, Segmented } from '../../ui/kit';
 import { useLayout } from '../../ui/layout';
 import { FadeIn } from '../../ui/motion';
 import { PostCard } from '../../ui/PostCard';
 import { PrivateGate } from '../../ui/PrivateGate';
+import { EmptyState, RemoteView, useRemote } from '../../ui/states';
+import { font } from '../../ui/theme';
+import { usePostActions } from '../../ui/usePostActions';
+
+type Vue = 'voix' | 'cercles' | 'question';
+
+/** Première visite : la charte, puis le profil (pseudo, avatar, visibilité). */
+function Onboarding({ espace, onSave }: { espace: Espace; onSave: (p: ProfilCommunaute) => Promise<void> }) {
+  const { t, palette: p } = useSession();
+  const s = t.social;
+  const [ok, setOk] = useState(false);
+  const [step, setStep] = useState<'charte' | 'profil'>('charte');
+  if (step === 'charte')
+    return (
+      <Card>
+        <Txt variant="h2">{s.charte.titre}</Txt>
+        {(['un', 'deux', 'trois', 'quatre'] as const).map((k, i) => (
+          <View key={k} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
+            <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: p.lavender, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontFamily: font.extrabold, color: p.primary }}>{i + 1}</Text>
+            </View>
+            <Txt style={{ flex: 1 }}>{s.charte.points[k]}</Txt>
+          </View>
+        ))}
+        <Note icon="shield">{espace === 'ado' ? s.securiteAdo : s.securiteAdulte}</Note>
+        <CheckRow checked={ok} onChange={setOk} label={s.charte.accepte} />
+        <Button label={s.charte.suivant} icon="arrow-right" disabled={!ok} onPress={() => setStep('profil')} />
+      </Card>
+    );
+  return (
+    <Card>
+      <Txt variant="h2">{t.communaute.profilTitre}</Txt>
+      <CommunityProfileForm espace={espace} initial={null} onSave={onSave} cta={t.communaute.commencer} />
+    </Card>
+  );
+}
+
+function Voix({ espace }: { espace: Espace }) {
+  const { t } = useSession();
+  const s = t.social;
+  const [nature, setNature] = useState<Nature | null>(null);
+  const feed = useRemote(() => community.feed(espace, { nature }), [espace, nature]);
+  const mine = useRemote(() => community.mine(), [espace]);
+  const reload = () => {
+    feed.reload();
+    mine.reload();
+  };
+  const acts = usePostActions(reload);
+  useFocusEffect(
+    useCallback(() => {
+      feed.reload();
+      mine.reload();
+      acts.saved.reload();
+      acts.hidden.reload();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []),
+  );
+  const pending = (mine.data ?? []).filter((x) => x.statut === 'en_attente' && x.type === 'publication');
+  const react = (id: string) => (r: Parameters<typeof community.react>[1]) => community.react(id, r).then(feed.reload).catch(() => {});
+  return (
+    <>
+      <HScroll>
+        <Chip label={s.tout} on={!nature} onPress={() => setNature(null)} />
+        {NATURES.map((n) => (
+          <Chip key={n} label={s.natures[n]} on={nature === n} onPress={() => setNature(n)} emoji={n === 'temoignage' ? '💬' : n === 'question' ? '❓' : '💡'} />
+        ))}
+      </HScroll>
+      {pending.map((x) => (
+        <PostCard key={x.id} post={x} onOpen={() => router.push(`/publication/${x.id}`)} onMore={() => acts.open(x)} />
+      ))}
+      <RemoteView r={feed} skeleton={3}>
+        {(list) => {
+          const visible = list.filter((x) => !acts.hidden.has(x.id));
+          if (!visible.length) return <EmptyState emoji="💬" title={s.videVoix} text={s.videVoixTexte} action={s.actions.partager} icon="feather" onAction={() => router.push('/publier')} />;
+          return visible.map((x, i) => (
+            <FadeIn key={x.id} index={Math.min(i, 6)}>
+              <PostCard post={x} onOpen={() => router.push(`/publication/${x.id}`)} onReact={react(x.id)} saved={acts.saved.has(x.id)} onSave={acts.saved.available ? acts.onSave(x.id) : undefined} onMore={() => acts.open(x)} />
+            </FadeIn>
+          ));
+        }}
+      </RemoteView>
+      {acts.sheet}
+    </>
+  );
+}
+
+function Cercles({ espace }: { espace: Espace }) {
+  const L = useLayout();
+  return (
+    <Grid cols={L.wide ? 2 : 1}>
+      {cerclesFor(espace).map((c) => (
+        <CercleCard key={c.id} c={c} onPress={() => router.push(`/cercle/${c.id}`)} />
+      ))}
+    </Grid>
+  );
+}
 
 function Communaute() {
   const s = useSession();
   const { t, profil, palette: p } = s;
-  const c = t.communaute;
-  const L = useLayout();
+  const so = t.social;
+  const params = useLocalSearchParams<{ vue?: Vue }>();
+  const [vue, setVue] = useState<Vue>(params.vue === 'cercles' || params.vue === 'question' ? params.vue : 'voix');
   const espace = espaceFor(profil?.annee_naissance, new Date().getFullYear());
   const cp = useCommunityProfile(espace);
-  const [rub, setRub] = useState<Rubrique | 'tout'>('tout');
-  const [feed, setFeed] = useState<Publication[]>([]);
-  const [mine, setMine] = useState<Publication[]>([]);
-
-  const load = useCallback(async () => {
-    if (!espace) return;
-    setFeed(await community.feed(espace, rub === 'tout' ? null : rub));
-    setMine((await community.mine()).filter((x) => x.statut === 'en_attente'));
-  }, [espace, rub]);
-  useFocusEffect(
-    useCallback(() => {
-      load().catch(() => {});
-    }, [load]),
-  );
-
-  const react = async (id: string, r: Parameters<typeof community.react>[1]) => {
-    await community.react(id, r);
-    await load();
-  };
 
   return (
     <Screen header={<TopBar onHelp={() => router.push('/aide')} onQuickExit={s.quickExit} />}>
-      <View style={{ borderRadius: 28, overflow: 'hidden', backgroundColor: p.teal, padding: L.tablet ? 32 : 22 }}>
-        <NdopPattern />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <View style={{ flex: 1, gap: 6 }}>
-            <Txt variant="eyebrow" color="#D8F9F4">
-              {c.eyebrow}
-              {espace ? ` · ${espace === 'ado' ? c.espaceAdo : c.espaceAdulte}` : ''}
-            </Txt>
-            <Txt variant={L.tablet ? 'big' : 'title'} color="#FFFFFF">
-              {c.titre}
-            </Txt>
-            <Txt color="#E6FFFB">{c.sousTitre}</Txt>
-          </View>
-          <View style={{ flexDirection: 'row' }}>
-            <Portrait variant="femme" size={L.tablet ? 110 : 70} bg="#FFFFFF33" />
-            <View style={{ marginLeft: -18, marginTop: 20 }}>
-              <Portrait variant="jeune" size={L.tablet ? 90 : 58} bg="#FFFFFF55" />
-            </View>
-          </View>
+      {espace ? <CommunityHero espace={espace} /> : null}
+      {community.demo ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Feather name="eye" size={14} color={p.muted} />
+          <Txt variant="small" style={{ flex: 1 }}>
+            {so.demo}
+          </Txt>
         </View>
-      </View>
-      <Note icon="eye">{c.demo}</Note>
+      ) : null}
 
       {!espace ? (
-        <Card>
-          <Txt>{c.pasAcces}</Txt>
-          <Button label={t.tabs.profil} kind="secondary" icon="user" onPress={() => router.push('/profil')} />
-        </Card>
+        <EmptyState emoji="🔒" title={t.tabs.communaute} text={t.communaute.pasAcces} action={t.tabs.profil} icon="user" onAction={() => router.push('/profil')} />
       ) : !cp.loaded ? null : !cp.profil ? (
-        <Card>
-          <Txt variant="h2">{c.profilTitre}</Txt>
-          <Note icon="shield">{espace === 'ado' ? c.espaceAdoAide : c.espaceAdulteAide}</Note>
-          <CommunityProfileForm espace={espace} initial={null} onSave={cp.save} cta={c.commencer} />
-        </Card>
+        <Onboarding espace={espace} onSave={cp.save} />
       ) : (
         <>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <View style={{ flex: 2 }}>
-              <Button label={c.publier} icon="feather" onPress={() => router.push('/publier')} />
-            </View>
+          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
             <View style={{ flex: 1 }}>
-              <Button label={c.modifierProfil} kind="secondary" icon="user" onPress={() => router.push('/profil-communaute')} />
+              <Button label={so.actions.partager} icon="feather" onPress={() => router.push('/publier')} />
             </View>
+            <IconButton icon="bookmark" label={so.actions.enregistrees} onPress={() => router.push('/enregistrements')} />
+            <IconButton icon="user" label={so.actions.monProfil} onPress={() => router.push('/profil-communaute')} />
           </View>
-          <Note icon="shield">{espace === 'ado' ? c.espaceAdoAide : c.espaceAdulteAide}</Note>
-          <Choice<Rubrique | 'tout'> value={rub} onChange={setRub} options={[{ value: 'tout', label: c.toutes }, ...RUBRIQUES.filter((r) => espace === 'adulte' || r !== 'contraception').map((r) => ({ value: r, label: c.rubriques[r] }))]} />
-          {mine.length ? (
-            <View style={{ gap: 10 }}>
-              <Txt variant="h2">{c.mesPublications}</Txt>
-              {mine.map((x) => (
-                <PostCard key={x.id} post={x} onReact={() => {}} />
-              ))}
-            </View>
-          ) : null}
-          {feed.map((x, i) => (
-            <FadeIn key={x.id} index={i}>
-              <PostCard post={x} onOpen={() => router.push(`/publication/${x.id}`)} onReact={(r) => react(x.id, r)} />
-            </FadeIn>
-          ))}
+          <Segmented<Vue>
+            value={vue}
+            onChange={setVue}
+            tone={espace === 'adulte' ? 'teal' : 'primary'}
+            options={[
+              { value: 'voix', label: so.vues.voix, icon: 'message-square' },
+              { value: 'cercles', label: so.vues.cercles, icon: 'circle' },
+              { value: 'question', label: so.vues.question, icon: 'help-circle' },
+            ]}
+          />
+          <Note icon="shield">{espace === 'ado' ? so.securiteAdo : so.securiteAdulte}</Note>
+          {vue === 'voix' ? <Voix espace={espace} /> : vue === 'cercles' ? <Cercles espace={espace} /> : <QuestionTeaser espace={espace} />}
         </>
       )}
     </Screen>

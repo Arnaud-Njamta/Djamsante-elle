@@ -12,6 +12,15 @@ import { useLayout } from '../../ui/layout';
 import { CycleRing } from '../../ui/CycleRing';
 import { PrivateGate } from '../../ui/PrivateGate';
 import { SignalCard } from '../../ui/SignalCard';
+import { espaceFor } from '../../community/moderation.ts';
+import { visibleMagazine } from '../../content/magazine';
+import { QuestionTeaser } from '../../ui/community';
+import { SectionTitle } from '../../ui/kit';
+import { MagCard } from '../../ui/MagCard';
+
+function salut(h: number, a: { matin: string; apresMidi: string; soir: string }) {
+  return h < 12 ? a.matin : h < 18 ? a.apresMidi : a.soir;
+}
 
 const SUJET_ARTICLE: Record<string, string> = { cycle: 'phases-cycle', douleurs: 'douleurs-quotidien', corps: 'premieres-regles', hygiene: 'protections' };
 
@@ -27,13 +36,19 @@ function Accueil() {
     articleById(SUJET_ARTICLE[profil.sujet_interet ?? ''] ?? '') ?? ARTICLES.find((a) => a.profils.includes(type)) ?? ARTICLES[0];
   const last = c.periodes.at(-1);
   const fc = c.forecast;
+  const so = t.social;
+  const espace = espaceFor(profil.annee_naissance, new Date().getFullYear());
+  const mag = visibleMagazine(type === 'adulte');
+  const une = mag.find((x) => x.une);
+  const reco = mag.filter((x) => x !== une && (type === 'adulte' ? x.audience !== 'ado' : x.audience !== 'adulte')).slice(0, 2);
+  const greeting = salut(new Date().getHours(), so.accueil);
 
   return (
     <Screen header={<TopBar onHelp={() => router.push('/aide')} onQuickExit={s.quickExit} />}>
       <Hero
         eyebrow={t.accueil.eyebrow}
-        title={nom ? fill(t.accueil.bonjour, { nom }) : t.accueil.bonjourSansNom}
-        text={t.accueil.sousTitre}
+        title={nom ? fill(so.accueil.avecNom, { salut: greeting, nom }) : greeting}
+        text={so.accueil.sousTitre}
         art={s.discret ? null : <Portrait variant={type === 'adulte' ? 'femme' : 'jeune'} size={L.tablet ? 150 : 96} bg="#FFFFFF2A" />}
       />
 
@@ -98,9 +113,39 @@ function Accueil() {
 
       <SignalCard signals={c.signals} />
 
-      <Txt variant="h2" style={{ marginTop: 8 }}>
-        {t.accueil.pourToi}
-      </Txt>
+      {!s.discret && une ? (
+        <>
+          <SectionTitle title={so.magazine.une} action={so.accueil.voirTout} onAction={() => router.push('/apprendre')} />
+          <MagCard item={une} layout="une" />
+        </>
+      ) : null}
+
+      {!s.discret && espace ? <QuestionTeaser espace={espace} /> : null}
+
+      {espace ? (
+        <Card style={{ backgroundColor: espace === 'ado' ? s.palette.periodSoft : s.palette.mint, borderColor: 'transparent' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+            <View style={{ flex: 1, gap: 6 }}>
+              <Txt variant="eyebrow" color={espace === 'ado' ? s.palette.period : s.palette.onMint}>
+                {so.accueil.communaute}
+              </Txt>
+              <Txt variant="h2">{espace === 'ado' ? so.heroAdo.titre : so.heroAdulte.titre}</Txt>
+              <Txt variant="muted">{espace === 'ado' ? so.accueil.communauteAdo : so.accueil.communauteAdulte}</Txt>
+            </View>
+            {!s.discret ? <Portrait variant={espace === 'ado' ? 'jeune' : 'femme'} size={L.tablet ? 110 : 78} bg={s.palette.surface} /> : null}
+          </View>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ flex: 1 }}>
+              <Button label={so.accueil.voirVoix} icon="message-square" onPress={() => router.push('/communaute')} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button label={so.accueil.voirCercles} kind="secondary" icon="circle" onPress={() => router.push({ pathname: '/communaute', params: { vue: 'cercles' } })} />
+            </View>
+          </View>
+        </Card>
+      ) : null}
+
+      <SectionTitle title={so.accueil.outils} />
       <Grid cols={L.wide ? 3 : 2}>
         <Tile icon="edit-3" title={t.accueil.ressenti} subtitle={t.accueil.ressentiSous} onPress={() => router.push('/ressenti')} />
         <Tile icon="book" title={t.accueil.journal} subtitle={t.accueil.journalSous} onPress={() => router.push('/journal')} />
@@ -110,17 +155,18 @@ function Accueil() {
         <Tile icon="phone-call" title={t.accueil.aide} subtitle={t.accueil.aideSous} onPress={() => router.push('/aide')} tone="danger" />
       </Grid>
 
-      <Txt variant="h2" style={{ marginTop: 8 }}>
-        {t.accueil.aDecouvrir}
-      </Txt>
-      <Card onPress={() => router.push(`/article/${article.id}`)} label={article.titre[lang]}>
-        <Pill label={fill(t.apprendre.lecture, { n: article.minutes })} />
-        <Txt variant="h2">{article.titre[lang]}</Txt>
-        <Txt variant="muted">{article.resume[lang]}</Txt>
-        <Txt variant="h3" color={s.palette.primary}>
-          {t.accueil.lireArticle} →
-        </Txt>
-      </Card>
+      <SectionTitle title={so.accueil.recommandations} action={so.accueil.voirTout} onAction={() => router.push('/apprendre')} />
+      <Grid cols={L.wide ? 2 : 1}>
+        <Card fill onPress={() => router.push(`/article/${article.id}`)} label={article.titre[lang]}>
+          <Pill label={fill(t.apprendre.lecture, { n: article.minutes })} />
+          <Txt variant="h2">{article.titre[lang]}</Txt>
+          <Txt variant="muted">{article.resume[lang]}</Txt>
+          <Txt variant="h3" color={s.palette.primary}>
+            {t.accueil.lireArticle} →
+          </Txt>
+        </Card>
+        {!s.discret && reco[0] ? <MagCard item={reco[0]} /> : null}
+      </Grid>
       <Note icon="info">{t.common.remplacePas}</Note>
     </Screen>
   );

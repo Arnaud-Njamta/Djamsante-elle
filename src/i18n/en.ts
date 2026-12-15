@@ -1,4 +1,5 @@
 import type { Dict } from './fr.ts';
+import { socialEn } from './social.en.ts';
 
 export const en: Dict = {
   brand: 'DjamSanté',
@@ -242,6 +243,7 @@ export const en: Dict = {
       vente: 'Selling medicines or products is forbidden.',
       vide: 'Your message is empty.',
       trop_long: 'Your message is too long.',
+      consentement: 'Tick the commitments before sending.',
     },
   },
   actualites: {
@@ -272,7 +274,8 @@ export const en: Dict = {
     pasDeCode: 'To keep your tracking private, first create a code.',
     creer: 'Create my code',
   },
-  tabs: { accueil: 'Home', cycle: 'My cycle', communaute: 'Community', assistant: 'Assistant', apprendre: 'News', profil: 'Profile' },
+  social: socialEn,
+  tabs: { accueil: 'Home', cycle: 'My cycle', communaute: 'Community', assistant: 'Assistant', apprendre: 'Magazine', profil: 'Profile' },
   accueil: {
     eyebrow: 'Your space',
     bonjour: 'Hello {nom}',

@@ -8,6 +8,44 @@ import type { Lang } from '../../i18n/index.ts';
 import { useSession } from '../../state/session';
 import { Button, Card, Choice, Divider, Note, Pill, Screen, ToggleRow, TopBar, Txt } from '../../ui/components';
 import { font, radius, type ThemePref } from '../../ui/theme';
+import { community, type Scenario } from '../../community/api.ts';
+import { Chip } from '../../ui/kit';
+
+const SCENARIOS: { id: Scenario; label: string }[] = [
+  { id: 'normal', label: 'Normal' },
+  { id: 'lent', label: 'Réseau lent' },
+  { id: 'vide', label: 'Vide' },
+  { id: 'hors_ligne', label: 'Hors ligne' },
+  { id: 'erreur', label: 'Erreur serveur' },
+];
+
+/** Panneau de démonstration (prototype seulement) : scénarios réseau, design system, espace modération. */
+function PrototypePanel() {
+  const [sc, setSc] = useState<Scenario>(community.scenario);
+  if (!community.demo) return null;
+  return (
+    <Card>
+      <Pill label="Prototype · démonstration" />
+      <Txt variant="h2">Scénarios de démonstration</Txt>
+      <Txt variant="muted">Simule l’état du service communautaire pour présenter les écrans de chargement, vides, hors ligne et d’erreur.</Txt>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {SCENARIOS.map((x) => (
+          <Chip
+            key={x.id}
+            label={x.label}
+            on={sc === x.id}
+            onPress={() => {
+              community.scenario = x.id;
+              setSc(x.id);
+            }}
+          />
+        ))}
+      </View>
+      <Button label="Design system" kind="secondary" icon="layers" onPress={() => router.push('/design-system')} />
+      <Button label="Espace modération (équipe)" kind="secondary" icon="shield" onPress={() => router.push('/admin')} />
+    </Card>
+  );
+}
 
 export default function Profil() {
   const s = useSession();
@@ -167,6 +205,8 @@ export default function Profil() {
         {s.hasPin || s.accueil !== 'aucun' ? <Button label={pr.effacer} kind="danger" icon="trash-2" onPress={wipe} /> : null}
         {s.unlocked && s.encrypted === false ? <Note tone="warning">{pr.nonChiffre}</Note> : null}
       </Card>
+
+      <PrototypePanel />
 
       {__DEV__ ? (
         <View>

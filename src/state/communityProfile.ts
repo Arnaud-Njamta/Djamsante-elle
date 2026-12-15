@@ -25,11 +25,16 @@ export function useCommunityProfile(espace: Espace | null) {
   }, [espace]);
   const save = useCallback(
     async (p: ProfilCommunaute) => {
-      const clean = { ...p, espace: espace ?? p.espace, pseudo: p.pseudo.trim().slice(0, 24), nomReel: (espace ?? p.espace) === 'ado' ? null : p.nomReel?.trim().slice(0, 40) || null };
+      const clean = { ...p, espace: espace ?? p.espace, pseudo: p.pseudo.trim().slice(0, 24), nomReel: (espace ?? p.espace) === 'ado' ? null : p.nomReel?.trim().slice(0, 40) || null, bio: p.bio?.trim().slice(0, 140) || undefined };
       await deviceSecretStore.set(SECRET_KEYS.communaute, JSON.stringify(clean));
       setProfil(clean);
     },
     [espace],
   );
-  return { profil, loaded, save };
+  /** Quitter la communauté : le profil est effacé du téléphone. */
+  const leave = useCallback(async () => {
+    await deviceSecretStore.delete(SECRET_KEYS.communaute);
+    setProfil(null);
+  }, []);
+  return { profil, loaded, save, leave };
 }

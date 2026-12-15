@@ -129,3 +129,26 @@ test('journal : écrire, modifier, supprimer ; refus du vide, du trop long et du
   assert.equal((await repo.listJournal()).length, 0);
   raw.close();
 });
+
+test('communauté : brouillons et enregistrements chiffrés, masquage distinct de l’enregistrement', async () => {
+  const { repo, raw } = await setup();
+  const id = await repo.saveBrouillon({ nature: 'astuce', cercle: 'douleurs', titre: null, texte: '  Une bouillotte  ', anonyme: true });
+  await repo.saveBrouillon({ id, nature: 'question', cercle: 'douleurs', titre: null, texte: 'Une bouillotte ?', anonyme: false });
+  const [b] = await repo.listBrouillons();
+  assert.equal(b.texte, 'Une bouillotte ?');
+  assert.equal(b.nature, 'question');
+  assert.equal(b.anonyme, false);
+  await assert.rejects(repo.saveBrouillon({ nature: 'astuce', cercle: 'x', titre: null, texte: '  ', anonyme: true }), /texte_vide/);
+  assert.equal(await repo.toggleEnregistrement('p1', 'publication'), true);
+  assert.equal(await repo.toggleEnregistrement('p1', 'masque'), true);
+  assert.equal(await repo.toggleEnregistrement('mag-1', 'magazine'), true);
+  assert.deepEqual((await repo.listEnregistrements('publication')).map((x) => x.cible), ['p1']);
+  assert.equal(await repo.toggleEnregistrement('p1', 'publication'), false);
+  assert.deepEqual((await repo.listEnregistrements('masque')).map((x) => x.cible), ['p1']);
+  const exp = await repo.exportAll();
+  assert.equal(exp.brouillons.length, 1);
+  assert.equal(exp.enregistrements.length, 2);
+  await repo.deleteBrouillon(id);
+  assert.equal((await repo.listBrouillons()).length, 0);
+  raw.close();
+});

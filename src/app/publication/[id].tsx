@@ -1,108 +1,116 @@
-// Une publication et ses réponses ; signalement en une touche (F12.6).
-import { Feather } from '@expo/vector-icons';
+// Une publication en entier, ses réponses, et toutes les actions : réagir, répondre (en anonyme si on veut),
+// enregistrer, signaler, ne plus voir, retirer la sienne.
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { Alert, TextInput, View } from 'react-native';
-import { community, type Publication } from '../../community/api.ts';
+import { useState } from 'react';
+import { TextInput, View } from 'react-native';
+import { community } from '../../community/api.ts';
 import { espaceFor, LIMITES, screenText } from '../../community/moderation.ts';
 import { useCommunityProfile } from '../../state/communityProfile';
 import { useSession } from '../../state/session';
-import { Button, Card, Note, Screen, TopBar, Txt } from '../../ui/components';
-import { FadeIn, PressableScale } from '../../ui/motion';
+import { Button, Card, Note, Screen, ToggleRow, TopBar, Txt } from '../../ui/components';
+import { FadeIn } from '../../ui/motion';
 import { AuthorLine, PostCard } from '../../ui/PostCard';
 import { PrivateGate } from '../../ui/PrivateGate';
+import { EmptyState, ErrorState, SkeletonCard, useRemote } from '../../ui/states';
 import { font, radius } from '../../ui/theme';
+import { usePostActions } from '../../ui/usePostActions';
 
 function Detail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const s = useSession();
   const { t, profil, palette: p } = s;
-  const c = t.communaute;
+  const so = t.social;
   const espace = espaceFor(profil?.annee_naissance, new Date().getFullYear());
   const cp = useCommunityProfile(espace);
-  const [post, setPost] = useState<Publication | null>(null);
+  const r = useRemote(() => (id && espace ? community.get(id, espace) : Promise.resolve(null)), [id, espace]);
+  const acts = usePostActions(() => r.reload());
   const [texte, setTexte] = useState('');
-  const [msg, setMsg] = useState<string | null>(null);
+  const [anonyme, setAnonyme] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ tone: 'info' | 'warning'; text: string } | null>(null);
+  const header = <TopBar onBack={() => router.back()} onHelp={() => router.push('/aide')} onQuickExit={s.quickExit} />;
 
-  const load = useCallback(async () => {
-    const x = id ? await community.get(id) : null;
-    // Une publication de l'autre espace n'est jamais affichée.
-    setPost(x && (x.espace === espace || x.espace === 'tous') ? { ...x, reponses: [...x.reponses] } : null);
-  }, [id, espace]);
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- chargement ou resynchronisation asynchrone des données, voulu
-    load().catch(() => {});
-  }, [load]);
-  if (!post) return null;
+  if (r.loading && !r.data)
+    return (
+      <Screen header={header} animate={false}>
+        <SkeletonCard lines={5} />
+        <SkeletonCard lines={2} />
+      </Screen>
+    );
+  if (r.error && !r.data)
+    return (
+      <Screen header={header}>
+        <ErrorState kind={r.error} onRetry={r.reload} />
+      </Screen>
+    );
+  const post = r.data;
+  if (!post || acts.hidden.has(post.id) || post.statut === 'retire')
+    return (
+      <Screen header={header}>
+        <EmptyState emoji="🍃" title={acts.hidden.has(id ?? '') ? so.signaler.masque : so.detail.introuvable} action={so.envoye.retour} onAction={() => router.replace('/communaute')} />
+      </Screen>
+    );
+
   const live = texte.trim() ? screenText(texte) : null;
-
+  const anonymeForce = !cp.profil?.public;
   const reply = async () => {
     if (!cp.profil) return router.push('/communaute');
-    const r = await community.reply(cp.profil, post.id, texte);
-    if (r.statut === 'refuse') return setMsg(c.refus[r.raison]);
-    setTexte('');
-    setMsg(r.statut === 'en_attente' ? c.attente : null);
-    await load();
+    setBusy(true);
+    try {
+      const res = await community.reply(cp.profil, post.id, texte, anonyme || anonymeForce);
+      if (res.statut === 'refuse') return setMsg({ tone: 'warning', text: t.communaute.refus[res.raison] });
+      setTexte('');
+      setMsg(res.statut === 'en_attente' ? { tone: 'info', text: so.detail.attente } : null);
+      r.reload();
+    } catch {
+      setMsg({ tone: 'warning', text: so.etats.erreurTexte });
+    } finally {
+      setBusy(false);
+    }
   };
-  const report = () =>
-    Alert.alert(c.signaler, '', [
-      { text: t.common.annuler, style: 'cancel' },
-      {
-        text: c.signaler,
-        style: 'destructive',
-        onPress: async () => {
-          await community.report(post.id, 'utilisatrice');
-          setMsg(c.signale);
-        },
-      },
-    ]);
+  const reponses = post.reponses;
 
   return (
-    <Screen header={<TopBar onBack={() => router.back()} onHelp={() => router.push('/aide')} onQuickExit={s.quickExit} />}>
-      <PostCard
-        post={post}
-        full
-        onReact={async (r) => {
-          await community.react(post.id, r);
-          await load();
-        }}
-      />
-      <PressableScale onPress={report} accessibilityRole="button" style={{ flexDirection: 'row', gap: 6, alignItems: 'center', alignSelf: 'flex-end', paddingHorizontal: 10, minHeight: 40 }}>
-        <Feather name="flag" size={15} color={p.danger} />
-        <Txt variant="small" color={p.danger}>
-          {c.signaler}
-        </Txt>
-      </PressableScale>
-      <Txt variant="h2">{fillN(c.reponses, post.reponses.length)}</Txt>
-      {post.reponses.map((r, i) => (
-        <FadeIn key={r.id} index={i}>
-          <Card>
-            <AuthorLine a={r.auteur} date={r.date} />
-            <Txt>{r.texte}</Txt>
+    <Screen header={header}>
+      <PostCard post={post} full onReact={(x) => community.react(post.id, x).then(r.reload).catch(() => {})} saved={acts.saved.has(post.id)} onSave={acts.saved.available ? acts.onSave(post.id) : undefined} onMore={() => acts.open(post)} />
+      <Txt variant="h2">{so.detail.reponses}</Txt>
+      {reponses.length === 0 ? <Txt variant="muted">{so.detail.reponsesVide}</Txt> : null}
+      {reponses.map((x, i) => (
+        <FadeIn key={x.id} index={Math.min(i, 6)}>
+          <Card style={x.auteur.role === 'pro' ? { borderColor: p.teal, borderWidth: 1.5 } : undefined}>
+            <AuthorLine a={x.auteur} date={x.date} size={36} />
+            <Txt>{x.texte}</Txt>
+            {x.statut === 'en_attente' ? <Txt variant="small" color={p.primary}>{so.statuts.en_attente}</Txt> : null}
+            {x.auteur.role === 'pro' ? <Txt variant="small">{so.detail.proNote}</Txt> : null}
           </Card>
         </FadeIn>
       ))}
-      {post.type === 'publication' ? (
+      {post.statut === 'publie' && post.type === 'publication' ? (
         <Card>
           <TextInput
             value={texte}
             onChangeText={(v) => setTexte(v.slice(0, LIMITES.reponse))}
-            placeholder={c.reponsePlaceholder}
+            placeholder={so.detail.placeholder}
             placeholderTextColor={p.muted}
             multiline
-            accessibilityLabel={c.repondre}
-            style={{ minHeight: 90, borderRadius: radius.chip, padding: 14, backgroundColor: p.paper, fontFamily: font.regular, fontSize: 16, color: p.ink, textAlignVertical: 'top' }}
+            accessibilityLabel={so.actions.repondre}
+            style={{ minHeight: 96, borderRadius: radius.chip, padding: 14, backgroundColor: p.paper, borderWidth: 1, borderColor: p.line, fontFamily: font.regular, fontSize: 16, color: p.ink, textAlignVertical: 'top' }}
           />
-          {live ? <Note tone="warning">{c.refus[live]}</Note> : null}
-          <Button label={c.repondre} icon="send" onPress={reply} disabled={!texte.trim() || !!live} />
+          <Txt variant="small" style={{ textAlign: 'right' }}>
+            {texte.length} / {LIMITES.reponse}
+          </Txt>
+          {live ? <Note tone="warning" icon="alert-triangle">{t.communaute.refus[live]}</Note> : null}
+          {anonymeForce ? <Note icon="eye-off">{so.publier.profilPrive}</Note> : <ToggleRow title={so.detail.anonyme} value={anonyme} onChange={setAnonyme} />}
+          {espace === 'ado' ? <Txt variant="small">{so.publier.moderationAdo}</Txt> : null}
+          <Button label={so.actions.repondre} icon="send" onPress={reply} busy={busy} disabled={!texte.trim() || !!live} />
         </Card>
       ) : null}
-      {msg ? <Note icon="info">{msg}</Note> : null}
+      {msg ? <Note tone={msg.tone} icon={msg.tone === 'info' ? 'check-circle' : 'alert-triangle'}>{msg.text}</Note> : null}
       <View style={{ height: 8 }} />
+      {acts.sheet}
     </Screen>
   );
 }
-const fillN = (tpl: string, n: number) => tpl.replace('{n}', String(n));
 
 export default function DetailScreen() {
   return (
