@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { runtimeLabel } from '../platform/runtime.ts';
 import Constants from 'expo-constants';
 import { runProof, type ProofResult } from '../proof/runProof';
 
@@ -34,6 +35,7 @@ function buildReport(results: ProofResult[]) {
   const lines = [
     'DjamSanté Femme — preuve technique sécurité',
     `Application ${Constants.expoConfig?.version ?? '?'} · ${deviceLine()}`,
+    `Exécution : ${runtimeLabel()}`,
     `Date : ${new Date().toISOString()}`,
     '',
     ...results.map((r) => `[${LABEL[r.status]}] ${r.id} — ${r.title} (${r.ms} ms)\n    ${r.detail}`),

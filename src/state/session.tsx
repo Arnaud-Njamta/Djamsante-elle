@@ -10,6 +10,7 @@ import { migrate } from '../data/schema.ts';
 import { localToday } from '../domain/dates.ts';
 import { DICTS, type Dict, type Lang } from '../i18n/index.ts';
 import { cipherVersion, deleteDatabase, openEncryptedDatabase } from '../platform/database.ts';
+import { mustEncrypt } from '../platform/runtime.ts';
 import { deviceRandom } from '../platform/random.ts';
 import { deviceSecretStore } from '../platform/secureStore.ts';
 import { expoSqlDb } from '../platform/sqlDb.ts';
@@ -106,11 +107,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const { key } = await getOrCreateDataKey(deviceSecretStore, deviceRandom);
     const db = await openEncryptedDatabase(DB_NAME, key);
     key.fill(0);
+    const isEncrypted = !!(await cipherVersion(db));
+    if (!isEncrypted && mustEncrypt) {
+      // Une version compilée sans SQLCipher écrirait la santé en clair : on refuse.
+      await db.closeAsync().catch(() => {});
+      throw new Error('Chiffrement indisponible : ouverture de la base refusée.');
+    }
     const sql = expoSqlDb(db);
     await migrate(sql);
     dbRef.current = db;
     const r = new Repository({ db: sql, uuid: randomUUID, today: () => localToday() });
-    setEncrypted(!!(await cipherVersion(db)));
+    setEncrypted(isEncrypted);
     const p = await r.getProfil();
     repoRef.current = r;
     setProfil(p);

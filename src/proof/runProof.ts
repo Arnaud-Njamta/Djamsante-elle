@@ -15,6 +15,7 @@ import { utf8ToBytes } from '../security/bytes.ts';
 import { deviceRandom } from '../platform/random.ts';
 import { deviceSecretStore } from '../platform/secureStore.ts';
 import { cipherVersion, deleteDatabase, openEncryptedDatabase } from '../platform/database.ts';
+import { isExpoGo } from '../platform/runtime.ts';
 
 export type ProofStatus = 'ok' | 'echec' | 'info';
 export type ProofResult = { id: string; title: string; status: ProofStatus; detail: string; ms: number };
@@ -44,6 +45,8 @@ async function safeDelete(name: string) {
   }
 }
 
+const ENCRYPTION_IDS = new Set(['SQLCIPHER', 'SEC-T01', 'SEC-T02']);
+
 type Step = (report: (r: Omit<ProofResult, 'ms'>) => void) => Promise<void>;
 
 export async function runProof(onResult: (r: ProofResult) => void): Promise<ProofResult[]> {
@@ -54,7 +57,10 @@ export async function runProof(onResult: (r: ProofResult) => void): Promise<Proo
     try {
       await step((r) => {
         reported = true;
-        const full = { ...r, ms: Date.now() - start };
+        const expected = isExpoGo && r.status === 'echec' && ENCRYPTION_IDS.has(r.id);
+        const full = expected
+          ? { ...r, status: 'info' as const, detail: `Attendu dans Expo Go, qui ne contient pas SQLCipher. À refaire dans une version compilée. (${r.detail})`, ms: Date.now() - start }
+          : { ...r, ms: Date.now() - start };
         results.push(full);
         onResult(full);
       });
@@ -163,7 +169,7 @@ export async function runProof(onResult: (r: ProofResult) => void): Promise<Proo
         id: 'ARGON2',
         title: `Argon2id ${preset.label}`,
         status: 'info',
-        detail: `${ms} ms par vérification de PIN (cible : moins de 1 000 ms sur téléphone d’entrée de gamme).`,
+        detail: `${ms} ms par vérification de PIN (cible : moins de 1 000 ms sur téléphone d’entrée de gamme)${__DEV__ ? ' ; mode développement, plus lent qu’en production' : ''}.`,
       });
     });
   }
