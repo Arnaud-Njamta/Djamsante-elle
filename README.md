@@ -49,6 +49,7 @@ npm run typecheck  # vérification des types
 | `src/i18n` | Textes français et anglais |
 | `src/content` | Articles et réponses guidées : **brouillons à faire relire** par le comité médical |
 | `tests` | Tests Node (`node --test`) |
+| `serveur` | Serveur de la communauté, essais locaux seulement : voir `serveur/README.md` |
 
 ## À valider avant tout lancement
 

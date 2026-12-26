@@ -1,0 +1,70 @@
+# Contrôle automatique à chaque envoi. Il ne déploie rien et n'utilise aucun secret du dépôt.
+name: Contrôle
+on:
+  push:
+    branches: ['lot-*']
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: controle-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run lint
+
+  serveur:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      # Base jetable, détruite à la fin : ce mot de passe ne protège rien.
+      essais:
+        image: postgres:17-alpine
+        env: { POSTGRES_USER: djam_essais, POSTGRES_PASSWORD: essais }
+        ports: ['5434:5432']
+        options: --health-cmd "pg_isready -h 127.0.0.1 -U djam_essais" --health-interval 2s --health-retries 30
+    defaults:
+      run: { working-directory: serveur }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: serveur/package-lock.json }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+        env:
+          DJAM_TEST_BASE: postgres://djam_essais:essais@127.0.0.1:5434/postgres
+
+  separation:
+    name: Santé inchangée
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { fetch-depth: 0, persist-credentials: false }
+      # Le lot 2A ne touche ni au calcul du cycle ni à la base de santé (comparaison avec la fin du lot 1).
+      - run: git diff --exit-code 368ab33e0e95f86b9d89f878b3eac7e405e9234d HEAD -- src/domain src/data
+
+  dependances:
+    name: Failles connues (information)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - run: npm audit --prefix serveur --audit-level=high
+      - run: npm audit --omit=dev --audit-level=high
+        if: always()

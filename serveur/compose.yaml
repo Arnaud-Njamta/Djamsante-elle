@@ -1,0 +1,30 @@
+# PostgreSQL pour les essais locaux. Joignable depuis cet ordinateur seulement.
+name: djamsante-communaute
+services:
+  base:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: djam_migration
+      POSTGRES_PASSWORD: ${DJAM_MOT_DE_PASSE_MIGRATION:?Lance d'abord npm run preparer}
+      POSTGRES_DB: djamsante_communaute
+    ports: ['127.0.0.1:5433:5432']
+    volumes: ['donnees:/var/lib/postgresql/data']
+    healthcheck:
+      # -h : pendant sa préparation, PostgreSQL répond déjà en interne, mais pas encore au réseau.
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'djam_migration', '-d', 'djamsante_communaute']
+      interval: 2s
+      retries: 30
+  # Base séparée pour les tests : ils changent le mot de passe du compte limité. Tout reste en mémoire.
+  essais:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: djam_essais
+      POSTGRES_PASSWORD: ${DJAM_MOT_DE_PASSE_ESSAIS:?Lance d'abord npm run preparer}
+    ports: ['127.0.0.1:5434:5432']
+    tmpfs: ['/var/lib/postgresql/data']
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'djam_essais']
+      interval: 2s
+      retries: 30
+volumes:
+  donnees:

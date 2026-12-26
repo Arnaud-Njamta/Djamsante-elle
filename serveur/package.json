@@ -1,0 +1,30 @@
+{
+  "name": "djamsante-communaute-serveur",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "preparer": "node src/preparer.ts",
+    "base": "docker compose --env-file .env.local up -d --wait",
+    "base:arreter": "docker compose --env-file .env.local stop",
+    "base:effacer": "docker compose --env-file .env.local down --volumes",
+    "migrer": "node --env-file=.env.local src/migrer.ts",
+    "demarrer": "node --env-file=.env.local src/demarrage.ts",
+    "demarrer:wifi": "node --env-file=.env.local src/demarrage.ts --wifi",
+    "test": "node --env-file-if-exists=.env.local --test tests/*.test.ts",
+    "test:sans-base": "node --test tests/reglages.test.ts tests/reseau.test.ts tests/http.test.ts tests/separation.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "fastify": "^5.12.10",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "typescript": "~6.0.3"
+  }
+}
