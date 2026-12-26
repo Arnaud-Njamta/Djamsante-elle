@@ -4,12 +4,14 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { cercleById, cerclesFor, community, NATURES, type CercleId, type Nature, type Publication } from '../community/api.ts';
+import { detecteDetresse } from '../community/distress.ts';
 import { LIMITES, espaceFor, screenText } from '../community/moderation.ts';
 import type { BrouillonLocal } from '../data/repository.ts';
 import { fill } from '../i18n/index.ts';
 import { useCommunityProfile } from '../state/communityProfile';
 import { useSession } from '../state/session';
 import { useDraft } from '../state/useDraft';
+import { DistressCard } from '../ui/DistressCard';
 import { DraftNotice } from '../ui/DraftNotice';
 import { OptionList } from '../ui/choices';
 import { Button, Card, Note, Screen, ToggleRow, TopBar, Txt } from '../ui/components';
@@ -71,6 +73,14 @@ function Publier() {
   const type = article && espace === 'adulte' ? 'article' : 'publication';
   const max = LIMITES[type];
   const live = texte.trim() ? screenText(`${titre}\n${texte}`) : null;
+  const detresse = detecteDetresse(`${titre}\n${texte}`);
+  const effacer = () => {
+    setDraftId(undefined);
+    setTitre('');
+    setTexte('');
+    setStep(0);
+    void draft.discard();
+  };
   const ready = !!texte.trim() && !live && (type !== 'article' || !!titre.trim());
   const espaceLabel = espace === 'ado' ? t.communaute.espaceAdo : t.communaute.espaceAdulte;
   const input = { borderWidth: 1, borderColor: p.line, borderRadius: radius.chip, padding: 14, fontFamily: font.regular, fontSize: 16, color: p.ink, backgroundColor: p.surface } as const;
@@ -85,6 +95,16 @@ function Publier() {
     } catch {
       setMsg({ tone: 'warning', text: t.communaute.refus.vide });
     }
+  };
+  const garderPourMoi = async () => {
+    await saveDraft();
+    setStep(0);
+  };
+  /** Efface aussi le brouillon enregistré : rien de ce message ne reste sur le téléphone. */
+  const effacerTout = async () => {
+    if (draftId) await repo?.deleteBrouillon(draftId).catch(() => {});
+    effacer();
+    setDrafts((await repo?.listBrouillons().catch(() => [])) ?? []);
   };
   const resume = (b: BrouillonLocal) => {
     setDraftId(b.id);
@@ -122,7 +142,7 @@ function Publier() {
       if (r.statut === 'refuse') return setMsg({ tone: 'warning', text: t.communaute.refus[r.raison] });
       if (draftId && repo) await repo.deleteBrouillon(draftId).catch(() => {});
       await draft.discard().catch(() => {});
-      router.replace({ pathname: '/publication-envoyee', params: { statut: r.statut, id: r.id, type } });
+      router.replace({ pathname: '/publication-envoyee', params: { statut: r.statut, id: r.id, type, detresse: r.detresse ? '1' : '' } });
     } catch {
       setMsg({ tone: 'warning', text: so.etats.erreurTexte });
     } finally {
@@ -144,7 +164,7 @@ function Publier() {
             <Txt variant={L.tablet ? 'big' : 'title'}>{pu.apercuTitre}</Txt>
             <PostCard post={preview} preview />
             <Txt variant="small">{fill(pu.apercuOu, { espace: espaceLabel, cercle: c ? so.cercles[c.id].titre : '' })}</Txt>
-            <Note icon="shield">{type === 'article' ? pu.moderationArticle : espace === 'ado' ? pu.moderationAdo : pu.moderationAdulte}</Note>
+            <Note icon="shield">{type === 'article' ? pu.moderationArticle : espace === 'ado' || detresse ? pu.moderationAdo : pu.moderationAdulte}</Note>
             <Card>
               <Txt variant="h3">{pu.consentTitre}</Txt>
               <CheckRow checked={consent.visible} onChange={(v) => setConsent({ ...consent, visible: v })} label={fill(pu.consentVisible, { espace: espaceLabel.toLowerCase() })} />
@@ -153,7 +173,11 @@ function Publier() {
               <Txt variant="small">{pu.donnees}</Txt>
             </Card>
             {msg ? <Note tone={msg.tone} icon="alert-triangle">{msg.text}</Note> : null}
-            <Button label={type === 'article' || espace === 'ado' ? pu.envoyerRelecture : pu.envoyer} icon="send" onPress={send} busy={busy} disabled={!allOk} />
+            {detresse ? (
+              allOk ? <DistressCard choix={{ envoyer: send, garder: garderPourMoi, effacer: () => void effacerTout() }} busy={busy} /> : <DistressCard />
+            ) : (
+              <Button label={type === 'article' || espace === 'ado' ? pu.envoyerRelecture : pu.envoyer} icon="send" onPress={send} busy={busy} disabled={!allOk} />
+            )}
             <Button label={pu.modifier} kind="ghost" icon="edit-3" onPress={() => setStep(0)} />
           </View>
         </FadeIn>
@@ -169,12 +193,7 @@ function Publier() {
 
       <DraftNotice
         visible={draft.retrouve}
-        onErase={() => {
-          setDraftId(undefined);
-          setTitre('');
-          setTexte('');
-          void draft.discard();
-        }}
+        onErase={effacer}
       />
       {drafts.length ? (
         <Card>
@@ -239,6 +258,7 @@ function Publier() {
         </Text>
         {live ? <Note tone="warning" icon="alert-triangle">{t.communaute.refus[live]}</Note> : null}
       </Card>
+      {detresse ? <DistressCard /> : null}
 
       <Card>
         <Txt variant="h3">{pu.identite}</Txt>

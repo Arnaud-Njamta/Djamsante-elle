@@ -6,6 +6,7 @@
 // - les espaces 13-17 ans et adultes sont étanches : une publication de l'autre espace est introuvable ;
 // - pas de messagerie privée ; signalement et retrait toujours possibles ;
 // - les données du cycle et du journal ne passent jamais par ici.
+import { detecteDetresse } from './distress.ts';
 import { LIMITES, moderate, type Espace, type MotifSignalement, type Refus, type TypePublication, visibleIdentity } from './moderation.ts';
 import { SEED_COMPTES, SEED_HISTORIQUE, SEED_POSTS, SEED_QUESTIONS, SEED_REPONSES_QUESTION, SEED_SIGNALEMENTS } from './seed.ts';
 
@@ -63,7 +64,7 @@ export type Publication = {
 export type ProfilCommunaute = { espace: Espace; public: boolean; pseudo: string; nomReel: string | null; avatar: string; couleur: string; bio?: string; charte?: boolean };
 
 export type Brouillon = { type: TypePublication; nature: Nature; cercle: CercleId; titre?: string; texte: string; anonyme: boolean; consentement: boolean };
-export type Resultat = { statut: 'publie' | 'en_attente'; id: string } | { statut: 'refuse'; raison: Refus };
+export type Resultat = { statut: 'publie' | 'en_attente'; id: string; detresse?: true } | { statut: 'refuse'; raison: Refus };
 
 export type QuestionJour = { id: string; espace: Espace | 'tous'; texte: string; date: string; emoji: string; courante: boolean };
 export type ReponseQuestion = { id: string; questionId: string; espace: Espace; auteur: Auteur; texte: string; date: string; statut: 'en_attente' | 'selectionnee' | 'non_retenue'; citable: boolean; mienne?: boolean };
@@ -223,7 +224,7 @@ export class DemoCommunity implements CommunityApi, ModerationApi {
       demo: true,
     });
     this.compteDeMoi().publications++;
-    return { statut: v.statut, id };
+    return { ...v, id };
   }
 
   async retirer(id: string) {
@@ -253,7 +254,7 @@ export class DemoCommunity implements CommunityApi, ModerationApi {
     const rid = this.id('r');
     // Espace 13-17 ans : la réponse attend la relecture ; chez les adultes elle s'affiche tout de suite.
     x.reponses.push({ id: rid, auteur: authorOf(profil, anonyme), texte: texte.trim(), date: nowIso(), statut: v.statut, mienne: true });
-    return { statut: v.statut, id: rid };
+    return { ...v, id: rid };
   }
 
   async report(cible: string, espace: Espace, motif: MotifSignalement, details?: string) {
@@ -283,7 +284,7 @@ export class DemoCommunity implements CommunityApi, ModerationApi {
     const id = this.id('qr');
     // Toutes les réponses sont lues par l'équipe, qui choisit celles qui seront partagées.
     this.reponsesQ.push({ id, questionId, espace: profil.espace, auteur: authorOf(profil, anonyme), texte: texte.trim(), date: nowIso(), statut: 'en_attente', citable, mienne: true });
-    return { statut: 'en_attente', id };
+    return { ...v, statut: 'en_attente', id };
   }
 
   // --- Équipe de modération (prototype) ---
@@ -302,12 +303,13 @@ export class DemoCommunity implements CommunityApi, ModerationApi {
     const out: ElementFile[] = [];
     for (const x of this.posts) {
       if (x.statut === 'en_attente') {
-        out.push({ kind: x.type === 'article' ? 'article' : 'publication', id: x.id, espace: x.espace === 'tous' ? 'adulte' : x.espace, titre: x.titre, texte: x.texte, auteur: x.auteur, date: x.date, cercle: x.cercle, priorite: x.espace === 'ado' ? 'haute' : 'normale', indices: indices(x.espace, x.texte) });
+        out.push({ kind: x.type === 'article' ? 'article' : 'publication', id: x.id, espace: x.espace === 'tous' ? 'adulte' : x.espace, titre: x.titre, texte: x.texte, auteur: x.auteur, date: x.date, cercle: x.cercle, priorite: x.espace === 'ado' ? 'haute' : 'normale', indices: indices(x.espace, `${x.titre ?? ''}\n${x.texte}`) });
       }
       for (const r of x.reponses)
         if (r.statut === 'en_attente') out.push({ kind: 'reponse', id: r.id, parentId: x.id, espace: x.espace === 'tous' ? 'adulte' : x.espace, texte: r.texte, auteur: r.auteur, date: r.date, cercle: x.cercle, priorite: x.espace === 'ado' ? 'haute' : 'normale', indices: indices(x.espace, r.texte) });
     }
-    return out.sort((a, b) => Number(b.priorite === 'haute') - Number(a.priorite === 'haute') || a.date.localeCompare(b.date));
+    const detresse = (x: ElementFile) => Number(x.indices.includes('detresse'));
+    return out.sort((a, b) => detresse(b) - detresse(a) || Number(b.priorite === 'haute') - Number(a.priorite === 'haute') || a.date.localeCompare(b.date));
   }
 
   async signalements() {
@@ -396,7 +398,7 @@ export class DemoCommunity implements CommunityApi, ModerationApi {
 function indices(espace: Espace | 'tous', texte: string): string[] {
   const out: string[] = [];
   if (espace === 'ado') out.push('ado');
-  if (/\b(?:mourir|suicide|me tuer|me faire du mal|frapp\w*|forcé\w*|touch\w* sans)\b/i.test(texte)) out.push('detresse');
+  if (detecteDetresse(texte)) out.push('detresse');
   if (/\b(?:enceinte|retard|avortement|pilule du lendemain)\b/i.test(texte)) out.push('sensible');
   return out;
 }

@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { community } from '../community/api.ts';
+import { detecteDetresse } from '../community/distress.ts';
 import { espaceFor, LIMITES, screenText } from '../community/moderation.ts';
 import { useCommunityProfile } from '../state/communityProfile';
 import { useSession } from '../state/session';
@@ -17,6 +18,7 @@ import { AuthorLine } from '../ui/PostCard';
 import { PrivateGate } from '../ui/PrivateGate';
 import { EmptyState, RemoteView, useRemote } from '../ui/states';
 import { font, radius } from '../ui/theme';
+import { DistressCard, useGarderPourMoi } from '../ui/DistressCard';
 import { Input } from '../ui/Input';
 
 function OnEnParle() {
@@ -32,6 +34,14 @@ function OnEnParle() {
   const [citable, setCitable] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ tone: 'info' | 'warning'; text: string } | null>(null);
+  /** Après l'envoi d'une réponse en détresse, l'aide reste affichée. */
+  const [aider, setAider] = useState(false);
+  const versJournal = useGarderPourMoi();
+  const garder = () =>
+    versJournal(texte)
+      .then(() => setTexte(''))
+      .catch(() => setMsg({ tone: 'warning', text: t.detresse.nonGarde }));
+  const detresse = detecteDetresse(texte);
   const live = texte.trim() ? screenText(texte) : null;
   const header = <TopBar onBack={() => router.back()} onHelp={() => router.push('/aide')} onQuickExit={s.quickExit} />;
   if (!espace)
@@ -48,6 +58,7 @@ function OnEnParle() {
       const res = await community.answer(cp.profil, questionId, texte, anonyme || !cp.profil.public, citable);
       if (res.statut === 'refuse') return setMsg({ tone: 'warning', text: t.communaute.refus[res.raison] });
       setTexte('');
+      setAider(!!res.detresse);
       setCitable(false);
       setMsg({ tone: 'info', text: q.merci });
       r.reload();
@@ -99,8 +110,13 @@ function OnEnParle() {
               {live ? <Note tone="warning" icon="alert-triangle">{t.communaute.refus[live]}</Note> : null}
               {cp.profil?.public ? <ToggleRow title={q.anonyme} value={anonyme} onChange={setAnonyme} /> : <Note icon="eye-off">{t.social.publier.profilPrive}</Note>}
               <CheckRow checked={citable} onChange={setCitable} label={q.citable} />
-              <Button label={q.envoyer} icon="send" onPress={() => send(d.courante.id)} busy={busy} disabled={!texte.trim() || !!live || !cp.profil} />
+              {detresse ? null : <Button label={q.envoyer} icon="send" onPress={() => send(d.courante.id)} busy={busy} disabled={!texte.trim() || !!live || !cp.profil} />}
             </Card>
+            {detresse && !live && cp.profil ? (
+              <DistressCard choix={{ envoyer: () => void send(d.courante.id), garder: () => void garder(), effacer: () => setTexte('') }} busy={busy} />
+            ) : detresse || aider ? (
+              <DistressCard />
+            ) : null}
             {msg ? <Note tone={msg.tone} icon={msg.tone === 'info' ? 'check-circle' : 'alert-triangle'}>{msg.text}</Note> : null}
 
             {d.miennes.length ? (

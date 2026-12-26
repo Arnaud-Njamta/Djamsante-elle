@@ -1,9 +1,12 @@
 // Règles de la communauté (M12, M13), appliquées sur le téléphone avant l'envoi
 // et de nouveau par le serveur (le téléphone n'est jamais seul juge).
+import { detecteDetresse } from './distress.ts';
+
 export type Espace = 'ado' | 'adulte';
 export type TypePublication = 'publication' | 'article';
 export type Refus = 'numero' | 'lien' | 'contact' | 'insulte' | 'vente' | 'vide' | 'trop_long' | 'consentement';
-export type Verdict = { statut: 'publie' | 'en_attente' } | { statut: 'refuse'; raison: Refus };
+/** `detresse` : le texte contient des mots de détresse. Repère imparfait, jamais une garantie (C1). */
+export type Verdict = { statut: 'publie' | 'en_attente'; detresse?: true } | { statut: 'refuse'; raison: Refus };
 
 export const AGE_MIN_COMMUNAUTE = 13;
 export const LIMITES = { publication: 1000, article: 8000, titre: 120, reponse: 500, bio: 140 } as const;
@@ -40,7 +43,7 @@ export function screenText(text: string): Refus | null {
 /**
  * Décide du sort d'une publication :
  * espace 13-17 ans → toujours relue avant affichage ; article long → validé par un admin ;
- * publication d'adulte → immédiate si le filtre passe. Les admins publient directement.
+ * publication d'adulte → immédiate si le filtre passe, sauf mots de détresse : retenue et prioritaire. Les admins publient directement.
  */
 export function moderate({ espace, type, titre, texte, admin }: { espace: Espace; type: TypePublication; titre?: string; texte: string; admin?: boolean }): Verdict {
   const body = texte.trim();
@@ -49,6 +52,7 @@ export function moderate({ espace, type, titre, texte, admin }: { espace: Espace
   if (admin) return { statut: 'publie' };
   const r = screenText(`${titre ?? ''}\n${body}`);
   if (r) return { statut: 'refuse', raison: r };
+  if (detecteDetresse(`${titre ?? ''}\n${body}`)) return { statut: 'en_attente', detresse: true };
   if (espace === 'ado' || type === 'article') return { statut: 'en_attente' };
   return { statut: 'publie' };
 }

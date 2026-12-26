@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { community } from '../../community/api.ts';
+import { detecteDetresse } from '../../community/distress.ts';
 import { espaceFor, LIMITES, screenText } from '../../community/moderation.ts';
 import { useCommunityProfile } from '../../state/communityProfile';
 import { useSession } from '../../state/session';
@@ -14,6 +15,7 @@ import { PrivateGate } from '../../ui/PrivateGate';
 import { EmptyState, ErrorState, SkeletonCard, useRemote } from '../../ui/states';
 import { font, radius } from '../../ui/theme';
 import { usePostActions } from '../../ui/usePostActions';
+import { DistressCard, useGarderPourMoi } from '../../ui/DistressCard';
 import { Input } from '../../ui/Input';
 
 function Detail() {
@@ -28,6 +30,13 @@ function Detail() {
   const [texte, setTexte] = useState('');
   const [anonyme, setAnonyme] = useState(false);
   const [busy, setBusy] = useState(false);
+  /** Après l'envoi d'une réponse en détresse, l'aide reste affichée. */
+  const [aider, setAider] = useState(false);
+  const versJournal = useGarderPourMoi();
+  const garder = () =>
+    versJournal(texte)
+      .then(() => setTexte(''))
+      .catch(() => setMsg({ tone: 'warning', text: t.detresse.nonGarde }));
   const [msg, setMsg] = useState<{ tone: 'info' | 'warning'; text: string } | null>(null);
   const header = <TopBar onBack={() => router.back()} onHelp={() => router.push('/aide')} onQuickExit={s.quickExit} />;
 
@@ -53,6 +62,7 @@ function Detail() {
     );
 
   const live = texte.trim() ? screenText(texte) : null;
+  const detresse = detecteDetresse(texte);
   const anonymeForce = !cp.profil?.public;
   const reply = async () => {
     if (!cp.profil) return router.push('/communaute');
@@ -61,6 +71,7 @@ function Detail() {
       const res = await community.reply(cp.profil, post.id, texte, anonyme || anonymeForce);
       if (res.statut === 'refuse') return setMsg({ tone: 'warning', text: t.communaute.refus[res.raison] });
       setTexte('');
+      setAider(!!res.detresse);
       setMsg(res.statut === 'en_attente' ? { tone: 'info', text: so.detail.attente } : null);
       r.reload();
     } catch {
@@ -103,9 +114,10 @@ function Detail() {
           {live ? <Note tone="warning" icon="alert-triangle">{t.communaute.refus[live]}</Note> : null}
           {anonymeForce ? <Note icon="eye-off">{so.publier.profilPrive}</Note> : <ToggleRow title={so.detail.anonyme} value={anonyme} onChange={setAnonyme} />}
           {espace === 'ado' ? <Txt variant="small">{so.publier.moderationAdo}</Txt> : null}
-          <Button label={so.actions.repondre} icon="send" onPress={reply} busy={busy} disabled={!texte.trim() || !!live} />
+          {detresse ? null : <Button label={so.actions.repondre} icon="send" onPress={reply} busy={busy} disabled={!texte.trim() || !!live} />}
         </Card>
       ) : null}
+      {detresse && !live ? <DistressCard choix={{ envoyer: reply, garder: () => void garder(), effacer: () => setTexte('') }} busy={busy} /> : detresse || aider ? <DistressCard /> : null}
       {msg ? <Note tone={msg.tone} icon={msg.tone === 'info' ? 'check-circle' : 'alert-triangle'}>{msg.text}</Note> : null}
       <View style={{ height: 8 }} />
       {acts.sheet}

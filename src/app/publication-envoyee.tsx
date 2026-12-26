@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Text, View } from 'react-native';
 import { useSession } from '../state/session';
 import { Button, Card, Screen, TopBar, Txt } from '../ui/components';
+import { DistressCard } from '../ui/DistressCard';
 import { Portrait } from '../ui/Illustration';
 import { useLayout } from '../ui/layout';
 import { FadeIn, Float } from '../ui/motion';
@@ -11,7 +12,7 @@ import { PrivateGate } from '../ui/PrivateGate';
 import { font } from '../ui/theme';
 
 function Envoyee() {
-  const { statut, id, type } = useLocalSearchParams<{ statut: 'publie' | 'en_attente'; id: string; type: string }>();
+  const { statut, id, type, detresse } = useLocalSearchParams<{ statut: 'publie' | 'en_attente'; id: string; type: string; detresse?: string }>();
   const { t, palette: p, profil } = useSession();
   const e = t.social.envoye;
   const L = useLayout();
@@ -24,12 +25,13 @@ function Envoyee() {
   const ado = profil?.type_profil !== 'adulte';
   return (
     <Screen header={<TopBar onBack={() => router.replace('/communaute')} backLabel={e.retour} />} center>
+      {detresse ? <DistressCard /> : null}
       <FadeIn>
         <Card style={{ alignItems: 'center', paddingVertical: L.tablet ? 44 : 30, gap: 14 }}>
           <Float>
             <View>
               <Portrait variant={ado ? 'jeune' : 'femme'} size={L.tablet ? 150 : 120} />
-              <Text style={{ position: 'absolute', right: -6, top: -6, fontSize: L.tablet ? 40 : 32 }}>{publie ? '🎉' : '💌'}</Text>
+              {detresse ? null : <Text style={{ position: 'absolute', right: -6, top: -6, fontSize: L.tablet ? 40 : 32 }}>{publie ? '🎉' : '💌'}</Text>}
             </View>
           </Float>
           <Txt variant={L.tablet ? 'big' : 'title'} center>
