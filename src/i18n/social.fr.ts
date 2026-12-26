@@ -27,12 +27,12 @@ export const socialFr = {
     confiance: { titre: 'Confiance en soi', description: 'Briser la honte, s’affirmer, s’entraider.' },
     hygiene: { titre: 'Hygiène intime', description: 'Protections, gestes simples, idées reçues.' },
     contraception: { titre: 'Contraception', description: 'Expériences et questions, sans jugement.' },
-    question_pro: { titre: 'Questions à une pro', description: 'Des professionnelles de santé répondent à vos questions.' },
+    question_pro: { titre: 'Questions à une pro', description: 'Un cercle prévu pour échanger avec des professionnelles de santé. Les réponses affichées sont des exemples.' },
   },
   cercle: {
     eyebrow: 'Cercle',
     modere: 'Modéré par l’équipe DjamSanté',
-    proRepond: 'Des sages-femmes et médecins répondent ici (exemples).',
+    proRepond: 'Aucune professionnelle ne répond encore ici : les réponses affichées sont des exemples.',
     partagerIci: 'Partager dans ce cercle',
     regles: 'Bienveillance, pas de jugement, pas d’infos personnelles.',
     vide: 'Pas encore de message dans ce cercle.',
@@ -187,7 +187,7 @@ export const socialFr = {
   magazine: {
     eyebrow: 'Le magazine',
     titre: 'À découvrir',
-    sousTitre: 'Dossiers, interviews et conseils pratiques, relus par des professionnelles de santé.',
+    sousTitre: 'Dossiers, interviews et conseils pratiques. Ces contenus d’exemple ne sont pas encore relus par des professionnelles de santé.',
     formats: { dossier: 'Dossier', article: 'Article', interview: 'Interview', infographie: 'Infographie', temoignage: 'Témoignage', conseil: 'Conseil pratique' },
     categories: { cycle: 'Cycle', sante: 'Santé', corps: 'Mon corps', bien_etre: 'Bien-être', conseils: 'Conseils pratiques', societe: 'Société' },
     une: 'À la une',

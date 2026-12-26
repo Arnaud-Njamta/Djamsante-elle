@@ -27,12 +27,12 @@ export const socialEn: typeof socialFr = {
     confiance: { titre: 'Self-confidence', description: 'Breaking shame, speaking up, helping each other.' },
     hygiene: { titre: 'Intimate hygiene', description: 'Products, simple habits, myths.' },
     contraception: { titre: 'Contraception', description: 'Experiences and questions, without judgement.' },
-    question_pro: { titre: 'Ask a professional', description: 'Health professionals answer your questions.' },
+    question_pro: { titre: 'Ask a professional', description: 'A circle planned for talking with health professionals. The answers shown are samples.' },
   },
   cercle: {
     eyebrow: 'Circle',
     modere: 'Moderated by the DjamSanté team',
-    proRepond: 'Midwives and doctors answer here (samples).',
+    proRepond: 'No professional answers here yet: the answers shown are samples.',
     partagerIci: 'Share in this circle',
     regles: 'Kindness, no judgement, no personal details.',
     vide: 'No messages in this circle yet.',
@@ -187,7 +187,7 @@ export const socialEn: typeof socialFr = {
   magazine: {
     eyebrow: 'The magazine',
     titre: 'Discover',
-    sousTitre: 'Features, interviews and practical tips, reviewed by health professionals.',
+    sousTitre: 'Features, interviews and practical tips. These samples are not yet reviewed by health professionals.',
     formats: { dossier: 'Feature', article: 'Article', interview: 'Interview', infographie: 'Infographic', temoignage: 'Story', conseil: 'Practical tip' },
     categories: { cycle: 'Cycle', sante: 'Health', corps: 'My body', bien_etre: 'Well-being', conseils: 'Practical tips', societe: 'Society' },
     une: 'Top story',

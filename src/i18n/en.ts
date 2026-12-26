@@ -249,7 +249,7 @@ export const en: Dict = {
   actualites: {
     eyebrow: 'News',
     titre: 'The health journal',
-    sousTitre: 'Articles from the team, health professionals and approved stories.',
+    sousTitre: 'Sample articles and stories, not yet reviewed by health professionals.',
     aLaUne: 'Top story',
     equipe: 'From the team and professionals',
     temoignages: 'Community stories',

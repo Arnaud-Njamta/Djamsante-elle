@@ -35,3 +35,14 @@ test('fill remplace les paramètres', () => {
   assert.equal(fill('Jour {n}', { n: 3 }), 'Jour 3');
   assert.equal(fill('{x} reste', {}), '{x} reste');
 });
+
+// Lot 1, C5 : aucune relecture médicale n'a eu lieu ; aucun texte ne doit l'affirmer.
+test('C5 : aucun texte n’affirme une relecture ou une réponse par des professionnelles de santé', () => {
+  const affirme = /((?<!pas encore )relus? par des pro|articles(?![^.]*pas encore relus)[^.]*de pros de santé|professionnelles de santé répondent|médecins répondent|(?<!not yet )reviewed by health prof|articles(?![^.]*not yet reviewed)[^.]*health pro|professionals answer|doctors answer)/i;
+  for (const [k, v] of [...leaves(fr), ...leaves(en)]) assert.ok(!affirme.test(v), `promesse non tenue : ${k} = ${v}`);
+});
+
+test('C5 : le magazine dit que ses contenus attendent une relecture médicale', () => {
+  assert.match(fr.social.magazine.sousTitre, /pas encore relus/);
+  assert.match(en.social.magazine.sousTitre, /not yet reviewed/);
+});

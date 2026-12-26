@@ -252,7 +252,7 @@ export const fr = {
   actualites: {
     eyebrow: 'Actualités',
     titre: 'Le journal santé',
-    sousTitre: 'Articles de l’équipe, de pros de santé et témoignages validés.',
+    sousTitre: 'Articles et témoignages d’exemple, pas encore relus par des professionnelles de santé.',
     aLaUne: 'À la une',
     equipe: 'De l’équipe et des pros',
     temoignages: 'Témoignages de la communauté',
