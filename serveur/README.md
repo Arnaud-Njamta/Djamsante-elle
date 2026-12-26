@@ -1,6 +1,7 @@
 # Serveur de la communauté (essais locaux)
 
-Socle du lot 2A, étape 1. Il répond seulement « je suis prêt ». Il ne contient ni compte, ni publication, ni donnée de santé.
+Lot 2A, étapes 1 et 2 : socle, comptes **fictifs**, connexion et récupération. Aucune publication, aucune donnée de santé.
+Le fonctionnement exact des comptes est dans [COMPTES.md](COMPTES.md).
 
 **Données fictives seulement.** Il refuse de démarrer dans un autre mode que `local`.
 
@@ -20,6 +21,18 @@ npm run demarrer
 Ouvre ensuite http://127.0.0.1:4100/v1/etat : la page doit afficher `"etat":"pret"`.
 Pour arrêter le serveur : `Ctrl + C`. Pour arrêter la base : `npm run base:arreter`.
 
+## Voir le parcours des comptes
+
+Installe une fois les paquets de l'application (`npm install` à la racine). Laisse le serveur ouvert, puis dans un autre terminal :
+
+```
+cd serveur
+npm run essayer
+```
+
+Trois téléphones fictifs créent un compte, ajoutent un appareil, perdent tout, puis récupèrent le compte.
+`npm run inviter` crée une invitation d'essai. Aucun écran de l'application n'utilise encore ces comptes.
+
 ## Essayer depuis l'iPad
 
 1. Mets l'iPad et le PC sur le même Wi-Fi, chez toi (pas un Wi-Fi public).
@@ -38,6 +51,7 @@ Sans Docker : `npm run test:sans-base`.
 
 | Message | Solution |
 |---|---|
+| Lance d'abord « npm run migrer » | `npm run migrer`, après chaque mise à jour |
 | Base injoignable | Ouvre Docker Desktop, puis `npm run base` et `npm run migrer` |
 | Mot de passe refusé par la base | `npm run base:effacer` (efface la base locale), puis `npm run base` |
 | Port déjà utilisé | Ferme l'autre terminal, ou change `DJAM_PORT` dans `.env.local` |

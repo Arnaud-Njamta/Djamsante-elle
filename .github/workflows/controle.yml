@@ -40,7 +40,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with: { node-version: 22, cache: npm, cache-dependency-path: serveur/package-lock.json }
+        with: { node-version: 22, cache: npm, cache-dependency-path: '**/package-lock.json' }
+      # Les parcours complets utilisent aussi la partie téléphone, donc les paquets de l'application.
+      - run: npm ci
+        working-directory: .
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
@@ -54,8 +57,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { fetch-depth: 0, persist-credentials: false }
-      # Le lot 2A ne touche ni au calcul du cycle ni à la base de santé (comparaison avec la fin du lot 1).
-      - run: git diff --exit-code 368ab33e0e95f86b9d89f878b3eac7e405e9234d HEAD -- src/domain src/data
+      # Le lot 2A ne touche ni au calcul du cycle, ni à la base de santé, ni aux clés et à la phrase de 12 mots
+      # (comparaison avec la fin du lot 1). L'étape 5 devra ajouter deux clés à secretStore.ts : à examiner alors.
+      - run: git diff --exit-code 368ab33e0e95f86b9d89f878b3eac7e405e9234d HEAD -- src/domain src/data src/security
 
   dependances:
     name: Failles connues (information)
