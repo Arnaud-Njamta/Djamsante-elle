@@ -92,6 +92,7 @@ function Accueil() {
                 <CycleRing
                   day={c.day}
                   length={fc?.status === 'ok' ? Math.round(fc.moyenne) : 28}
+                  sansDuree={profil.masquer_estimation}
                   periodDays={periodLength(last, c.today) ?? 1}
                   forecastFrom={fc?.status === 'ok' ? diffDays(last.date_debut, fc.debut) : undefined}
                   forecastTo={fc?.status === 'ok' ? diffDays(last.date_debut, fc.fin) + 1 : undefined}
@@ -109,6 +110,8 @@ function Accueil() {
                   {fc.provisoire ? <Note icon="info">{t.accueil.provisoire}</Note> : <Txt variant="small">{fill(t.accueil.estimation, { n: fc.cyclesUtilises })}</Txt>}
                   {fc.peuFiable ? <Note tone="warning">{t.accueil.peuFiable}</Note> : null}
                 </>
+              ) : profil.masquer_estimation ? (
+                <Txt variant="small">{t.accueil.estimationMasquee}</Txt>
               ) : c.periodes.length ? (
                 <Txt variant="small">{t.accueil.pasAssez}</Txt>
               ) : null}

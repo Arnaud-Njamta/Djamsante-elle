@@ -171,7 +171,7 @@ export function MonthCalendar({
   );
 }
 
-export function Legend() {
+export function Legend({ sansEstimation }: { sansEstimation?: boolean }) {
   const { palette: p, t } = useSession();
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginTop: 14 }}>
@@ -181,10 +181,12 @@ export function Legend() {
         </View>
         <Text style={[styles.legendText, { color: p.muted }]}>{t.cycle.legendeRegles}</Text>
       </View>
-      <View style={styles.legendItem}>
-        <View style={[styles.swatch, { borderWidth: 1.5, borderStyle: 'dashed', borderColor: p.primary, backgroundColor: p.lavender }]} />
-        <Text style={[styles.legendText, { color: p.muted }]}>{t.cycle.legendeFourchette}</Text>
-      </View>
+      {sansEstimation ? null : (
+        <View style={styles.legendItem}>
+          <View style={[styles.swatch, { borderWidth: 1.5, borderStyle: 'dashed', borderColor: p.primary, backgroundColor: p.lavender }]} />
+          <Text style={[styles.legendText, { color: p.muted }]}>{t.cycle.legendeFourchette}</Text>
+        </View>
+      )}
       <View style={styles.legendItem}>
         <View style={[styles.swatch, { borderWidth: 2, borderColor: p.teal }]} />
         <Text style={[styles.legendText, { color: p.muted }]}>{t.cycle.legendeAujourdhui}</Text>

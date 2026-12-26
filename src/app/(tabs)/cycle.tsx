@@ -116,7 +116,7 @@ function Cycle() {
               onToday={() => setCal({ y: Number(c.today.slice(0, 4)), m: Number(c.today.slice(5, 7)) })}
               disableFuture={false}
             />
-            <Legend />
+            <Legend sansEstimation={profil.masquer_estimation} />
           </Card>
         </View>
         <View style={{ flex: L.split ? 1 : undefined, width: L.split ? undefined : '100%', gap: 12 }}>

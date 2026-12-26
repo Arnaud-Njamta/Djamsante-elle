@@ -56,6 +56,8 @@ export default function Profil() {
   const [year, setYear] = useState(profil?.annee_naissance ? String(profil.annee_naissance) : '');
   const [premieres, setPremieres] = useState<PremieresRegles | null>(profil?.premieres_regles ?? null);
   const [cycle, setCycle] = useState<number | null>(profil?.duree_cycle_habituelle ?? null);
+  const [contraception, setContraception] = useState<string | null>(profil?.contraception ?? null);
+  const [masquer, setMasquer] = useState(!!profil?.masquer_estimation);
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
@@ -63,6 +65,8 @@ export default function Profil() {
     setPseudo(profil?.pseudo ?? '');
     setYear(profil?.annee_naissance ? String(profil.annee_naissance) : '');
     setPremieres(profil?.premieres_regles ?? null);
+    setContraception(profil?.contraception ?? null);
+    setMasquer(!!profil?.masquer_estimation);
   }, [profil]);
 
   const saveProfil = async () => {
@@ -75,6 +79,8 @@ export default function Profil() {
       annee_naissance: y,
       premieres_regles: premieres,
       duree_cycle_habituelle: cycle,
+      contraception,
+      masquer_estimation: masquer,
       // Une correction d'âge réapplique immédiatement la règle de classification (section 2).
       type_profil: classifyProfile({ birthYear: y, premieresRegles: premieres, currentYear }),
     });
@@ -154,6 +160,20 @@ export default function Profil() {
             <>
               <Txt variant="h3">{t.questionnaire.dureeCycle}</Txt>
               <Stepper value={cycle} onChange={setCycle} min={15} max={90} initial={28} unit={(n) => fill(t.questionnaire.jours, { n })} unknownLabel={t.questionnaire.nsp} />
+              {/* Même question que le questionnaire adulte ; une réponse déjà donnée reste toujours modifiable. */}
+              {profil.type_profil === 'adulte' || profil.contraception ? (
+                <>
+                  <Txt variant="h3">{t.questionnaire.contraception}</Txt>
+                  <Txt variant="small">{t.questionnaire.contraceptionAide}</Txt>
+                  <Choice
+                    label={t.questionnaire.contraception}
+                    value={contraception}
+                    onChange={(v) => setContraception(contraception === v ? null : v)}
+                    options={Object.entries(t.questionnaire.contraceptions).map(([value, label]) => ({ value, label }))}
+                  />
+                </>
+              ) : null}
+              <ToggleRow title={pr.masquerEstimation} subtitle={pr.masquerEstimationSous} value={masquer} onChange={setMasquer} />
             </>
           ) : null}
           <Button label={saved ? pr.sauve : pr.sauver} icon="check" onPress={saveProfil} />

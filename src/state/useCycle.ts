@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import type { PeriodeRow, RessentiComplet } from '../data/repository.ts';
 import { cycleDay, forecastNextPeriod, ongoingPeriod, sortPeriods, type Forecast } from '../domain/cycles.ts';
+import { previsionAffichee } from '../domain/affichage.ts';
 import { localToday } from '../domain/dates.ts';
 import { evaluateSignals, type JourFlux, type Signal } from '../domain/signals.ts';
 import { useSession } from './session';
@@ -12,6 +13,7 @@ export type CycleData = {
   periodes: PeriodeRow[];
   flux: JourFlux[];
   ressentis: RessentiComplet[];
+  /** Null aussi quand l'utilisatrice a choisi de masquer l'estimation. */
   forecast: Forecast | null;
   day: number | null;
   ongoing: PeriodeRow | undefined;
@@ -53,7 +55,7 @@ export function useCycle(): CycleData {
     };
   }, [repo, profil, dataVersion, today]);
 
-  return data;
+  return { ...data, forecast: previsionAffichee(data.forecast, profil?.masquer_estimation) };
 }
 
 /** Un message par type de signal, le plus récent. */

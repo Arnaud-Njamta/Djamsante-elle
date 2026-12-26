@@ -22,7 +22,7 @@ function arc(cx: number, r: number, from: number, to: number) {
   return `M ${a.x} ${a.y} A ${r} ${r} 0 ${span > 0.5 ? 1 : 0} 1 ${b.x} ${b.y}`;
 }
 
-export function CycleRing({ day, length, periodDays, forecastFrom, forecastTo, size }: { day: number; length: number; periodDays: number; forecastFrom?: number; forecastTo?: number; size?: number }) {
+export function CycleRing({ day, length, periodDays, forecastFrom, forecastTo, size, sansDuree }: { day: number; length: number; periodDays: number; forecastFrom?: number; forecastTo?: number; size?: number; /** Estimation masquée : aucune durée de cycle affichée. */ sansDuree?: boolean }) {
   const { palette: p, t } = useSession();
   const L = useLayout();
   const S = size ?? (L.tablet ? 300 : 220);
@@ -62,7 +62,7 @@ export function CycleRing({ day, length, periodDays, forecastFrom, forecastTo, s
       <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }} importantForAccessibility="no-hide-descendants">
         <Text style={{ fontFamily: font.semibold, fontSize: S * 0.058, color: p.muted }}>{t.accueil.jourDuCycleLabel}</Text>
         <Text style={{ fontFamily: font.extrabold, fontSize: S * 0.24, lineHeight: S * 0.28, color: p.ink, letterSpacing: -2 }}>{Math.max(1, Math.round(day * k))}</Text>
-        <Text style={{ fontFamily: font.bold, fontSize: S * 0.05, color: p.primary }}>/ {length}</Text>
+        {sansDuree ? null : <Text style={{ fontFamily: font.bold, fontSize: S * 0.05, color: p.primary }}>/ {length}</Text>}
       </View>
     </View>
   );

@@ -23,6 +23,8 @@ export type Profil = {
   duree_regles_habituelle?: number | null;
   contraception?: string | null;
   diagnostics?: string[] | null;
+  /** Choix de ne voir aucune date estimée (C6) ; absent = visible. */
+  masquer_estimation?: boolean;
 };
 
 export const JOURNAL_MAX = 2000;
@@ -70,8 +72,8 @@ export class Repository {
 
   // --- Profil (une seule ligne) ---
   async getProfil(): Promise<Profil | null> {
-    const [row] = await this.db.all<Omit<Profil, 'mode_discret' | 'diagnostics'> & { mode_discret: number; diagnostics: string | null }>('SELECT * FROM profil LIMIT 1;');
-    return row ? { ...row, mode_discret: !!row.mode_discret, diagnostics: row.diagnostics ? (JSON.parse(row.diagnostics) as string[]) : null } : null;
+    const [row] = await this.db.all<Omit<Profil, 'mode_discret' | 'diagnostics' | 'masquer_estimation'> & { mode_discret: number; diagnostics: string | null; masquer_estimation: number }>('SELECT * FROM profil LIMIT 1;');
+    return row ? { ...row, mode_discret: !!row.mode_discret, masquer_estimation: !!row.masquer_estimation, diagnostics: row.diagnostics ? (JSON.parse(row.diagnostics) as string[]) : null } : null;
   }
 
   async saveProfil(p: Omit<Profil, 'id'>): Promise<Profil> {
@@ -92,20 +94,21 @@ export class Repository {
       p.duree_regles_habituelle ?? null,
       p.contraception ?? null,
       p.diagnostics?.length ? JSON.stringify(p.diagnostics) : null,
+      p.masquer_estimation ? 1 : 0,
     ];
     if (existing) {
       await this.db.run(
-        `UPDATE profil SET pseudo=?, annee_naissance=?, premieres_regles=?, type_profil=?, regularite=?, douleurs=?, sujet_interet=?, langue=?, theme=?, mode_discret=?, duree_cycle_habituelle=?, duree_regles_habituelle=?, contraception=?, diagnostics=?, modifie_le=? WHERE id=?;`,
+        `UPDATE profil SET pseudo=?, annee_naissance=?, premieres_regles=?, type_profil=?, regularite=?, douleurs=?, sujet_interet=?, langue=?, theme=?, mode_discret=?, duree_cycle_habituelle=?, duree_regles_habituelle=?, contraception=?, diagnostics=?, masquer_estimation=?, modifie_le=? WHERE id=?;`,
         [...v, now, existing.id],
       );
-      return { ...p, id: existing.id };
+      return { ...p, masquer_estimation: !!p.masquer_estimation, id: existing.id };
     }
     const id = this.uuid();
     await this.db.run(
-      `INSERT INTO profil (pseudo, annee_naissance, premieres_regles, type_profil, regularite, douleurs, sujet_interet, langue, theme, mode_discret, duree_cycle_habituelle, duree_regles_habituelle, contraception, diagnostics, id, cree_le, modifie_le) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?);`,
+      `INSERT INTO profil (pseudo, annee_naissance, premieres_regles, type_profil, regularite, douleurs, sujet_interet, langue, theme, mode_discret, duree_cycle_habituelle, duree_regles_habituelle, contraception, diagnostics, masquer_estimation, id, cree_le, modifie_le) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?);`,
       [...v, id, now, now],
     );
-    return { ...p, id };
+    return { ...p, masquer_estimation: !!p.masquer_estimation, id };
   }
 
   // --- Saisies en cours (C2) : texte pas encore enregistré, chiffré comme le reste ---
