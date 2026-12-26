@@ -1,0 +1,68 @@
+# Comptes communautaires : fonctionnement exact (lot 2A, étape 2)
+
+Comptes fictifs seulement. La base refuse tout compte qui ne porte pas la marque « fictif ».
+
+## Les deux secrets
+
+| | Secret de connexion | Code de récupération |
+|---|---|---|
+| Créé par | Le téléphone, au hasard | Le téléphone, au hasard |
+| Taille | 256 bits | 120 bits, plus un caractère de contrôle |
+| Forme | Invisible | `XXXXX-XXXXX-XXXXX-XXXXX-XXXXX`, sans I, L, O ni U |
+| Gardé où | Coffre du téléphone | Sur papier, par l'utilisatrice ; jamais enregistré par l'application |
+| Vu par le serveur | À chaque appel ; seule son empreinte est enregistrée | Jamais : le téléphone envoie des valeurs calculées |
+
+À partir du code, le téléphone calcule un **identifiant** (retrouve le compte) et une **preuve** (ouvre le compte).
+Le serveur enregistre l'identifiant et l'empreinte de la preuve. Il ne peut pas remonter au code.
+
+## Création
+
+1. Le téléphone tire le secret et le range dans son coffre **avant** l'envoi. Une coupure ne crée donc pas deux comptes.
+2. Il envoie l'invitation et les empreintes. Une invitation sert une seule fois.
+3. L'écran présente les conséquences de la perte du code. La personne les accepte explicitement.
+4. Elle retape deux groupes tirés au hasard. Le code devient actif, et le compte aussi.
+
+Tant que l'étape 4 n'est pas faite, le compte est `code_a_confirmer` : il ne peut que confirmer ou refaire son code.
+
+## Téléphone perdu, code noté
+
+1. Le caractère de contrôle arrête les fautes de frappe avant tout envoi.
+2. Le serveur vérifie la preuve, ouvre une connexion pour ce téléphone et ferme **toutes** les autres.
+3. Un nouveau code est exigé. L'ancien marche encore jusqu'à la confirmation du nouveau, pour qu'une panne ne ferme pas le compte à jamais.
+
+## Ancien téléphone disponible
+
+1. L'ancien affiche un code court : 8 caractères, 10 minutes, un seul usage.
+2. Le nouveau le tape. Les deux écrans affichent 6 chiffres.
+3. L'ancien accepte seulement si les chiffres sont identiques. Sans cet accord, rien ne s'ouvre.
+
+## Renouvellement
+
+1. Un téléphone connecté propose un nouveau code. L'ancien reste valable.
+2. Mêmes conséquences, même confirmation.
+3. Le nouveau remplace l'ancien dans la même opération. L'ancien est effacé de la base.
+
+## Essais répétés
+
+Après 5 échecs depuis une même adresse, l'attente est de 1 minute, puis double à chaque échec, jusqu'à 1 heure.
+L'adresse n'est gardée qu'en mémoire, sous une forme brouillée. Un redémarrage remet ce compteur à zéro :
+la vraie protection reste la taille du code, impossible à deviner.
+Le compte lui-même n'est jamais bloqué, sinon un tiers pourrait enfermer l'utilisatrice dehors.
+
+## Santé
+
+Le code ne contient aucune clé de santé et n'en dérive aucune. Il est refusé là où la phrase de 12 mots est attendue, et l'inverse.
+Les fichiers du compte n'importent ni la base de santé, ni le journal intime, ni la phrase de secours. Des tests le vérifient.
+
+## Équipe
+
+Aucune adresse, commande ou fonction ne permet d'ouvrir, de réinitialiser ou de lire un compte.
+Le compte de base du serveur ne peut modifier ni une empreinte de connexion ni celle d'un code.
+
+## Limites connues
+
+- **Base ou serveur entièrement contrôlés :** cette personne peut falsifier une connexion. Avant un hébergement, il faudra séparer les accès, exiger deux personnes et garder une trace extérieure.
+- **Code volé :** la personne qui le possède peut prendre le compte. Il faut le renouveler au moindre doute.
+- **Téléphone ouvert laissé à un proche :** il peut ajouter un téléphone ou refaire le code. L'écran devra redemander le code de l'application (étape 5). Ces actions apparaissent dans l'historique du compte.
+- **Wi-Fi d'essai :** la liaison locale n'est pas chiffrée. Données fictives seulement.
+- **À décider :** fermeture après inactivité, durée de l'historique, e-mail facultatif. Rien n'est appliqué pour l'instant.
