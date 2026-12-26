@@ -53,7 +53,7 @@ test('SEC-03 : calendrier des attentes après erreurs', () => {
 
 test('SEC-03 : effacement après 10 erreurs seulement si l’option est activée', () => {
   let st = INITIAL_LOCKOUT;
-  for (let i = 0; i < 10; i++) st = registerFailure(st, 0);
+  for (let i = 0; i < 10; i++) st = registerFailure(st, { wall: 0, mono: null });
   assert.equal(shouldWipe(st, false), false);
   assert.equal(shouldWipe(st, true), true);
 });
@@ -61,7 +61,7 @@ test('SEC-03 : effacement après 10 erreurs seulement si l’option est activée
 test('SEC-03 : la porte refuse les essais pendant l’attente et garde le compteur dans le coffre', async () => {
   const store = new MemorySecretStore();
   const clock = new FakeClock();
-  const guard = new PinGuard(store, nodeRandom, { now: clock.now, params: FAST_ARGON2 });
+  const guard = new PinGuard(store, nodeRandom, { clock: () => ({ wall: clock.now(), mono: null }), params: FAST_ARGON2 });
   assert.deepEqual(await guard.unlock('135792'), { status: 'no-pin' });
   await guard.setPin('135792');
 
@@ -73,7 +73,7 @@ test('SEC-03 : la porte refuse les essais pendant l’attente et garde le compte
   assert.equal(locked.status, 'locked');
 
   // Une nouvelle instance (application relancée) relit le compteur.
-  const reborn = new PinGuard(store, nodeRandom, { now: clock.now, params: FAST_ARGON2 });
+  const reborn = new PinGuard(store, nodeRandom, { clock: () => ({ wall: clock.now(), mono: null }), params: FAST_ARGON2 });
   assert.equal((await reborn.unlock('135792')).status, 'locked');
 
   clock.advance(30_000);
@@ -83,7 +83,7 @@ test('SEC-03 : la porte refuse les essais pendant l’attente et garde le compte
 
 test('SEC-03 : option d’effacement à la 10e erreur', async () => {
   const clock = new FakeClock();
-  const guard = new PinGuard(new MemorySecretStore(), nodeRandom, { now: clock.now, params: FAST_ARGON2, wipeOption: true });
+  const guard = new PinGuard(new MemorySecretStore(), nodeRandom, { clock: () => ({ wall: clock.now(), mono: null }), params: FAST_ARGON2, wipeOption: true });
   await guard.setPin('135792');
   let last;
   for (let i = 0; i < 10; i++) {

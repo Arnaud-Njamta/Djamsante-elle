@@ -9,6 +9,7 @@ import { Repository, type Profil } from '../data/repository.ts';
 import { migrate } from '../data/schema.ts';
 import { localToday } from '../domain/dates.ts';
 import { DICTS, type Dict, type Lang } from '../i18n/index.ts';
+import { deviceClock } from '../platform/clock.ts';
 import { cipherVersion, deleteDatabase, openEncryptedDatabase } from '../platform/database.ts';
 import { mustEncrypt } from '../platform/runtime.ts';
 import { deviceRandom } from '../platform/random.ts';
@@ -59,7 +60,7 @@ type Session = {
 };
 
 const Ctx = createContext<Session | null>(null);
-export const pinGuard = new PinGuard(deviceSecretStore, deviceRandom);
+export const pinGuard = new PinGuard(deviceSecretStore, deviceRandom, { clock: deviceClock });
 
 export function useSession(): Session {
   const s = useContext(Ctx);

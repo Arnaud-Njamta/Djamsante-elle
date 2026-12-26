@@ -12,10 +12,11 @@ import { PROOF_SCHEMA } from '../security/sqlcipher.ts';
 import { PrefixedSecretStore, SECRET_KEYS, ALL_SECRET_KEYS } from '../security/secretStore.ts';
 import { wipeEverything } from '../security/wipe.ts';
 import { utf8ToBytes } from '../security/bytes.ts';
+import { deviceClock } from '../platform/clock.ts';
 import { deviceRandom } from '../platform/random.ts';
 import { deviceSecretStore } from '../platform/secureStore.ts';
 import { cipherVersion, deleteDatabase, openEncryptedDatabase } from '../platform/database.ts';
-import { isExpoGo } from '../platform/runtime.ts';
+import { isExpoGo, mustEncrypt } from '../platform/runtime.ts';
 
 export type ProofStatus = 'ok' | 'echec' | 'info';
 export type ProofResult = { id: string; title: string; status: ProofStatus; detail: string; ms: number };
@@ -157,6 +158,22 @@ export async function runProof(onResult: (r: ProofResult) => void): Promise<Proo
       title: 'Une autre clé ne lit rien',
       status: !opened && row?.n === 100 ? 'ok' : 'echec',
       detail: opened ? 'La base s’est ouverte avec une clé au hasard.' : `Clé au hasard refusée ; la bonne clé relit ${row?.n} lignes.`,
+    });
+  });
+
+  await run('HORLOGE', 'Horloge de l’attente après erreurs', async (report) => {
+    const avant = deviceClock();
+    await new Promise((r) => setTimeout(r, 1000));
+    const apres = deviceClock();
+    const d = avant.mono && apres.mono ? Math.round(apres.mono.elapsed - avant.mono.elapsed) : null;
+    report({
+      id: 'HORLOGE',
+      title: 'Horloge de l’attente après erreurs',
+      status: d === null ? (mustEncrypt && Platform.OS === 'android' ? 'echec' : 'info') : d >= 950 && d < 5000 ? 'ok' : 'echec',
+      detail:
+        d === null
+          ? 'Horloge sûre absente (Expo Go, iOS ou web) : l’attente suit l’heure affichée. Ce résultat ne prouve rien sur la sécurité.'
+          : `Horloge sûre active : ${d} ms mesurées pour 1 000 ms, démarrage n° ${apres.mono?.boot}. Change l’heure du téléphone puis relance : le numéro ne doit pas bouger.`,
     });
   });
 
