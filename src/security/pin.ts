@@ -19,11 +19,46 @@ export type PinRecord = { v: 1; salt: string; hash: string } & Argon2Params;
 export const PIN_MIN_LENGTH = 6;
 export const PIN_MAX_LENGTH = 8;
 
-export function validatePinFormat(pin: string): string | null {
-  if (!/^\d+$/.test(pin)) return 'Le code ne doit contenir que des chiffres.';
-  if (pin.length < PIN_MIN_LENGTH || pin.length > PIN_MAX_LENGTH)
-    return `Le code doit contenir entre ${PIN_MIN_LENGTH} et ${PIN_MAX_LENGTH} chiffres.`;
-  if (/^(\d)\1+$/.test(pin)) return 'Évitez un code fait d’un seul chiffre répété.';
+export type PinProblem = 'chiffres' | 'longueur' | 'repetition' | 'suite' | 'trace' | 'courant' | 'naissance';
+
+/** Lignes du clavier (rangées, colonnes, diagonales), dans les deux sens. */
+const LIGNES = ['123', '456', '789', '147', '258', '369', '159', '357'].flatMap((l) => [l, [...l].reverse().join('')]);
+/** Codes très répandus que les règles ci-dessous n'attrapent pas. */
+const COURANTS = ['147896', '112358', '314159', '520131', '142857', '258025', '25802580', '31415926'];
+
+const pas = (n: number[], mod: number) => n.slice(1).map((x, i) => (x - n[i] + mod) % mod);
+const constant = (d: number[]) => d.every((x) => x === d[0]);
+const blocs = (pin: string, taille: number) => pin.match(new RegExp(`.{${taille}}`, 'g')) ?? [];
+
+function estSuite(pin: string): boolean {
+  const c = [...pin].map(Number);
+  if (constant(pas(c, 10))) return true; // 123456, 890123, 135791
+  if (c.slice(1).every((x, i) => Math.abs(x - c[i]) <= 1)) return true; // 1234321
+  if (pin.length % 2) return false;
+  if (constant(pas(blocs(pin, 2).map(Number), 100))) return true; // 010203, 142536
+  // Deux moitiés qui se suivent : 456123, 123654
+  return blocs(pin, pin.length / 2).every((m) => ['1', '9'].includes(String(pas([...m].map(Number), 10)[0])) && constant(pas([...m].map(Number), 10)));
+}
+
+/** Année de naissance visible dans le code, seule ou dans une date ; une date complète est toujours refusée. */
+function estNaissance(pin: string, annee: number | null): boolean {
+  const jm = '(0[1-9]|[12]\\d|3[01])(0[1-9]|1[0-2])';
+  const mj = '(0[1-9]|1[0-2])(0[1-9]|[12]\\d|3[01])';
+  const date = (a: string) => new RegExp(`^(${jm}${a}|${mj}${a}|${a}${mj}|${a}${jm})$`).test(pin);
+  if (date('(19[2-9]\\d|20[0-2]\\d)')) return true;
+  if (annee === null) return false;
+  return pin.includes(String(annee)) || date(String(annee).slice(2));
+}
+
+/** Pourquoi ce code est refusé, ou null s'il convient. Les textes sont dans i18n (code.refus). */
+export function pinProblem(pin: string, anneeNaissance: number | null = null): PinProblem | null {
+  if (/\D/.test(pin)) return 'chiffres';
+  if (pin.length < PIN_MIN_LENGTH || pin.length > PIN_MAX_LENGTH) return 'longueur';
+  if (new Set(pin).size <= 2 || /^(\d{2,4})\1+$/.test(pin) || /^((\d)\2)+$/.test(pin)) return 'repetition';
+  if (estSuite(pin)) return 'suite';
+  if (blocs(pin, 3).every((b) => LIGNES.includes(b))) return 'trace';
+  if (estNaissance(pin, anneeNaissance)) return 'naissance';
+  if (COURANTS.includes(pin)) return 'courant';
   return null;
 }
 
@@ -32,8 +67,13 @@ async function derive(pin: string, salt: Uint8Array, params: Argon2Params): Prom
 }
 
 export async function hashPin(pin: string, random: RandomSource, params: Argon2Params = DEFAULT_ARGON2): Promise<PinRecord> {
-  const problem = validatePinFormat(pin);
-  if (problem) throw new Error(problem);
+  const problem = pinProblem(pin);
+  if (problem) throw new Error(`code_refuse:${problem}`);
+  return derivePinRecord(pin, random, params);
+}
+
+/** Empreinte seule, sans contrôle : passer par hashPin pour créer un code. */
+export async function derivePinRecord(pin: string, random: RandomSource, params: Argon2Params = DEFAULT_ARGON2): Promise<PinRecord> {
   const salt = random(16);
   const hash = await derive(pin, salt, params);
   return { v: 1, salt: bytesToHex(salt), hash: bytesToHex(hash), ...params };

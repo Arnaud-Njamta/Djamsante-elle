@@ -200,6 +200,7 @@ export default function Profil() {
         {s.unlocked ? (
           <>
             <Button label={pr.exporter} kind="secondary" icon="share" onPress={exportData} />
+            <Button label={t.code.changer} kind="secondary" icon="key" onPress={() => router.push('/changer-code')} />
             <Button label={pr.verrouiller} kind="secondary" icon="lock" onPress={s.lock} />
           </>
         ) : null}

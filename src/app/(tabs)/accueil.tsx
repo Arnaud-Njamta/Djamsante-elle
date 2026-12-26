@@ -52,6 +52,15 @@ function Accueil() {
         art={s.discret ? null : <Portrait variant={type === 'adulte' ? 'femme' : 'jeune'} size={L.tablet ? 150 : 96} bg="#FFFFFF2A" />}
       />
 
+      {s.codeFaible ? (
+        <Card>
+          <Txt variant="h3">{t.code.faibleTitre}</Txt>
+          <Txt variant="muted">{t.code.faibleTexte}</Txt>
+          <Button label={t.code.changer} icon="lock" onPress={() => router.push('/changer-code')} />
+          <Button label={t.code.plusTard} kind="ghost" onPress={s.ignorerCodeFaible} />
+        </Card>
+      ) : null}
+
       {type === 'avant_regles' ? (
         <Card>
           <View style={{ alignItems: 'center' }}>

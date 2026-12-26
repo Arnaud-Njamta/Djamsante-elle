@@ -7,7 +7,7 @@ import { useSession } from '../state/session';
 import { Button, Screen, TopBar, Txt } from './components';
 import { PinPad } from './PinPad';
 
-function formatWait(ms: number, lang: 'fr' | 'en') {
+export function formatWait(ms: number, lang: 'fr' | 'en') {
   const s = Math.ceil(ms / 1000);
   if (s >= 60) return `${Math.ceil(s / 60)} min`;
   return lang === 'fr' ? `${s} s` : `${s} s`;

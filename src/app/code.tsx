@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { diffDays, localToday } from '../domain/dates.ts';
 import { classifyProfile } from '../domain/profile.ts';
 import { fill } from '../i18n/index.ts';
-import { PIN_MIN_LENGTH, validatePinFormat } from '../security/pin.ts';
+import { PIN_MIN_LENGTH, pinProblem } from '../security/pin.ts';
 import { draft } from '../state/draft';
 import { useSession } from '../state/session';
 import { Note, Screen, TopBar, Txt } from '../ui/components';
@@ -20,9 +20,9 @@ export default function CreateCode() {
 
   const submit = async () => {
     if (first === null) {
-      const problem = validatePinFormat(pin);
+      const problem = pinProblem(pin, draft.current.annee_naissance);
       if (problem) {
-        setMsg(problem);
+        setMsg(t.code.refus[problem]);
         setPin('');
         return;
       }

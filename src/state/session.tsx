@@ -17,6 +17,7 @@ import { deviceSecretStore } from '../platform/secureStore.ts';
 import { expoSqlDb } from '../platform/sqlDb.ts';
 import { AutoLock } from '../security/autoLock.ts';
 import { getOrCreateDataKey } from '../security/keyManager.ts';
+import { pinProblem } from '../security/pin.ts';
 import { PinGuard, type UnlockResult } from '../security/pinGuard.ts';
 import { SECRET_KEYS } from '../security/secretStore.ts';
 import { wipeEverything } from '../security/wipe.ts';
@@ -49,6 +50,10 @@ type Session = {
   setAccueil(a: Accueil): Promise<void>;
   createPin(pin: string): Promise<Repository>;
   unlock(pin: string): Promise<UnlockResult>;
+  changePin(actuel: string, nouveau: string): Promise<UnlockResult>;
+  /** Le code saisi à l'ouverture est facile à deviner. Gardé en mémoire seulement, jamais enregistré. */
+  codeFaible: boolean;
+  ignorerCodeFaible(): void;
   lock(): Promise<void>;
   quickExit(): Promise<void>;
   touched(): void;
@@ -79,6 +84,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [profil, setProfil] = useState<Profil | null>(null);
   const [encrypted, setEncrypted] = useState<boolean | null>(null);
   const [dataVersion, setDataVersion] = useState(0);
+  const [codeFaible, setCodeFaible] = useState(false);
   const dbRef = useRef<SQLiteDatabase | null>(null);
   // Référence à jour pour les actions appelées juste après l'ouverture (l'état React arrive au rendu suivant).
   const repoRef = useRef<Repository | null>(null);
@@ -209,11 +215,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     async unlock(pin) {
       const r = await pinGuard.unlock(pin);
       if (r.status === 'ok') {
-        await openDb();
+        const p = await (await openDb()).getProfil();
+        setCodeFaible(pinProblem(pin, p?.annee_naissance ?? null) !== null);
         autoLock.unlock();
       }
       return r;
     },
+    async changePin(actuel, nouveau) {
+      const r = await pinGuard.changePin(actuel, nouveau);
+      if (r.status === 'ok') setCodeFaible(false);
+      return r;
+    },
+    codeFaible,
+    ignorerCodeFaible: () => setCodeFaible(false),
     lock,
     async quickExit() {
       await closeDb();
@@ -255,6 +269,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setDiscretState(false);
       setThemeState('systeme');
       setEncrypted(null);
+      setCodeFaible(false);
       return result.complete;
     },
   };

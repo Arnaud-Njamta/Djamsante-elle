@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { nodeRandom, FAST_ARGON2, FakeClock } from './helpers.ts';
 import { MemorySecretStore, SECRET_KEYS, ALL_SECRET_KEYS } from '../src/security/secretStore.ts';
 import { getOrCreateDataKey, restoreDataKey } from '../src/security/keyManager.ts';
-import { hashPin, verifyPin, validatePinFormat } from '../src/security/pin.ts';
+import { hashPin, verifyPin, pinProblem } from '../src/security/pin.ts';
 import { delayAfterFailure, registerFailure, INITIAL_LOCKOUT, shouldWipe } from '../src/security/lockout.ts';
 import { PinGuard } from '../src/security/pinGuard.ts';
 import { createRecovery, recoverDataKey, isValidMnemonic } from '../src/security/recovery.ts';
@@ -30,10 +30,10 @@ test('SEC-01 : une clé corrompue dans le coffre est refusée', async () => {
 });
 
 test('SEC-02 : format du PIN', () => {
-  assert.equal(validatePinFormat('258046'), null);
-  assert.match(validatePinFormat('12a456')!, /chiffres/);
-  assert.match(validatePinFormat('12345')!, /entre/);
-  assert.match(validatePinFormat('000000')!, /répété/);
+  assert.equal(pinProblem('258046'), null);
+  assert.equal(pinProblem('12a456'), 'chiffres');
+  assert.equal(pinProblem('12345'), 'longueur');
+  assert.equal(pinProblem('000000'), 'repetition');
 });
 
 test('SEC-02 : le PIN est stocké sous forme d’empreinte Argon2id salée, jamais en clair', async () => {

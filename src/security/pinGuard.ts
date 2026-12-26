@@ -42,6 +42,13 @@ export class PinGuard {
     await this.saveLockout(INITIAL_LOCKOUT);
   }
 
+  /** Change le code après vérification de l'actuel ; les erreurs comptent comme au déverrouillage. La clé des données ne change pas. */
+  async changePin(actuel: string, nouveau: string): Promise<UnlockResult> {
+    const r = await this.unlock(actuel);
+    if (r.status === 'ok') await this.setPin(nouveau);
+    return r;
+  }
+
   async lockoutState(): Promise<LockoutState> {
     const raw = await this.store.get(SECRET_KEYS.lockout);
     return raw ? (JSON.parse(raw) as LockoutState) : { ...INITIAL_LOCKOUT };
