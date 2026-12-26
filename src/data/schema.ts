@@ -117,6 +117,16 @@ const MIGRATIONS: string[] = [
     modifie_le TEXT NOT NULL
   );
   `,
+  // Version 4 (lot 1), ajouts seulement : saisies en cours (C2) et choix de masquer l'estimation (C6).
+  // Ne jamais retirer cette étape, même en annulant une correction : les bases déjà migrées la comptent.
+  `
+  CREATE TABLE saisie_en_cours (
+    cle TEXT PRIMARY KEY,
+    contenu TEXT NOT NULL,
+    modifie_le TEXT NOT NULL
+  );
+  ALTER TABLE profil ADD COLUMN masquer_estimation INTEGER NOT NULL DEFAULT 0;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;
