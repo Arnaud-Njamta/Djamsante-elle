@@ -25,3 +25,14 @@ export async function cipherVersion(db: SQLite.SQLiteDatabase): Promise<string |
 }
 
 export const deleteDatabase = (name: string) => SQLite.deleteDatabaseAsync(name);
+
+/** Vérifie qu'une clé ouvre bien la base existante. Une base absente ou vide n'est pas une réussite. */
+export async function checkDatabaseKey(name: string, key: Uint8Array): Promise<void> {
+  const db = await openEncryptedDatabase(name, key);
+  try {
+    const row = await db.getFirstAsync<{ n: number }>(KEY_CHECK_SQL);
+    if (!row?.n) throw new Error('base_vide');
+  } finally {
+    await db.closeAsync().catch(() => {});
+  }
+}

@@ -13,9 +13,23 @@ const AAD = utf8ToBytes('djamsante-femme/data-key/v1');
 
 export type WrappedKey = { v: 1; salt: string; nonce: string; ct: string };
 
-/** Les accents et espaces multiples ne doivent pas faire échouer une phrase recopiée à la main. */
+const sansAccent = (s: string) => s.normalize('NFKD').replace(/\p{M}/gu, '');
+/** Les 2 048 mots restent distincts sans accent, et par leurs 4 premières lettres (vérifié par les tests). */
+const MOTS = new Map(french.map((w) => [sansAccent(w), w.normalize('NFKD')]));
+const DEBUTS = new Map(french.map((w) => [sansAccent(w).slice(0, 4), w.normalize('NFKD')]));
+
+/**
+ * Remet une phrase recopiée à la main dans sa forme exacte : accents absents, majuscules, numéros,
+ * retours à la ligne et mots abrégés ne la font pas échouer. Un mot inconnu reste tel quel, donc refusé.
+ */
 export function normalizeMnemonic(input: string): string {
-  return input.normalize('NFKD').trim().toLowerCase().split(/\s+/).join(' ');
+  const mots = sansAccent(input).toLowerCase().split(/[^a-z]+/).filter(Boolean);
+  return mots
+    .map((m) => {
+      const debut = m.length >= 4 ? DEBUTS.get(m.slice(0, 4)) : undefined;
+      return MOTS.get(m) ?? (debut && sansAccent(debut).startsWith(m) ? debut : m);
+    })
+    .join(' ');
 }
 
 function normalizedWordlist(): string[] {

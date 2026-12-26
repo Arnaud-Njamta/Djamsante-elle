@@ -10,7 +10,8 @@ import { migrate } from '../data/schema.ts';
 import { localToday } from '../domain/dates.ts';
 import { DICTS, type Dict, type Lang } from '../i18n/index.ts';
 import { deviceClock } from '../platform/clock.ts';
-import { cipherVersion, deleteDatabase, openEncryptedDatabase } from '../platform/database.ts';
+import { recoveryFiles } from '../platform/recoveryFiles.ts';
+import { checkDatabaseKey, cipherVersion, deleteDatabase, openEncryptedDatabase } from '../platform/database.ts';
 import { mustEncrypt } from '../platform/runtime.ts';
 import { deviceRandom } from '../platform/random.ts';
 import { deviceSecretStore } from '../platform/secureStore.ts';
@@ -19,6 +20,8 @@ import { AutoLock } from '../security/autoLock.ts';
 import { getOrCreateDataKey } from '../security/keyManager.ts';
 import { pinProblem } from '../security/pin.ts';
 import { PinGuard, type UnlockResult } from '../security/pinGuard.ts';
+import type { WrappedKey } from '../security/recovery.ts';
+import { RecoveryVault, type RecoverResult } from '../security/recoveryVault.ts';
 import { SECRET_KEYS } from '../security/secretStore.ts';
 import { wipeEverything } from '../security/wipe.ts';
 import { finishDrafts, type DraftSaver } from './draftSaver.ts';
@@ -53,6 +56,14 @@ type Session = {
   changePin(actuel: string, nouveau: string): Promise<UnlockResult>;
   /** Le code saisi à l'ouverture est facile à deviner. Gardé en mémoire seulement, jamais enregistré. */
   codeFaible: boolean;
+  /** Phrase de secours (C3). La phrase elle-même n'est jamais gardée par la session. */
+  phraseActive: boolean;
+  preparerPhrase(pin: string): Promise<{ acces: UnlockResult; phrase?: { mnemonic: string; wrapped: WrappedKey } }>;
+  activerPhrase(w: WrappedKey): Promise<void>;
+  supprimerPhrase(): Promise<void>;
+  recuperer(phrase: string): Promise<RecoverResult>;
+  /** Termine une récupération réussie depuis moins de 5 minutes ; faux si elle a expiré. */
+  terminerRecuperation(pin: string): Promise<boolean>;
   ignorerCodeFaible(): void;
   lock(): Promise<void>;
   quickExit(): Promise<void>;
@@ -66,6 +77,8 @@ type Session = {
 
 const Ctx = createContext<Session | null>(null);
 export const pinGuard = new PinGuard(deviceSecretStore, deviceRandom, { clock: deviceClock });
+const vault = new RecoveryVault({ store: deviceSecretStore, files: recoveryFiles, random: deviceRandom, checkKey: (key) => checkDatabaseKey(DB_NAME, key) });
+const RECUPERATION_MS = 5 * 60_000;
 
 export function useSession(): Session {
   const s = useContext(Ctx);
@@ -85,6 +98,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [encrypted, setEncrypted] = useState<boolean | null>(null);
   const [dataVersion, setDataVersion] = useState(0);
   const [codeFaible, setCodeFaible] = useState(false);
+  const [phraseActive, setPhraseActive] = useState(false);
+  /** Heure de la dernière récupération réussie, tant que le nouveau code n'est pas choisi. */
+  const recupereLe = useRef(0);
   const dbRef = useRef<SQLiteDatabase | null>(null);
   // Référence à jour pour les actions appelées juste après l'ouverture (l'état React arrive au rendu suivant).
   const repoRef = useRef<Repository | null>(null);
@@ -104,6 +120,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setDiscretState(d === '1');
       if (a === 'decouverte' || a === 'fait') setAccueilState(a);
       setHasPin(await pinGuard.hasPin());
+      setPhraseActive(await vault.exists());
       setReady(true);
     })();
   }, []);
@@ -161,7 +178,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const autoLock = useMemo(() => new AutoLock(() => void lock()), [lock]);
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'background') autoLock.appStateChanged(s);
+      if (s !== 'background') return;
+      recupereLe.current = 0;
+      autoLock.appStateChanged(s);
     });
     const timer = setInterval(() => autoLock.tick(), 5_000);
     return () => {
@@ -227,6 +246,37 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       return r;
     },
     codeFaible,
+    phraseActive,
+    async preparerPhrase(pin) {
+      const acces = await pinGuard.unlock(pin);
+      return acces.status === 'ok' ? { acces, phrase: await vault.prepare() } : { acces };
+    },
+    async activerPhrase(w) {
+      await vault.activate(w);
+      setPhraseActive(true);
+    },
+    async supprimerPhrase() {
+      await vault.revoke();
+      setPhraseActive(false);
+    },
+    async recuperer(phrase) {
+      const r = await vault.recover(phrase);
+      recupereLe.current = r.status === 'ok' ? Date.now() : 0;
+      return r;
+    },
+    async terminerRecuperation(pin) {
+      const depuis = Date.now() - recupereLe.current;
+      if (depuis < 0 || depuis > RECUPERATION_MS) return false;
+      await pinGuard.setPin(pin);
+      recupereLe.current = 0;
+      setHasPin(true);
+      const p = await (await openDb()).getProfil();
+      setCodeFaible(pinProblem(pin, p?.annee_naissance ?? null) !== null);
+      autoLock.unlock();
+      setAccueilState('fait');
+      await deviceSecretStore.set(SECRET_KEYS.accueil, 'fait');
+      return true;
+    },
     ignorerCodeFaible: () => setCodeFaible(false),
     lock,
     async quickExit() {
@@ -262,9 +312,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
             if (!String(e).includes('not found') && !String(e).includes('NotFound')) throw e;
           }
         },
-        deleteAppFiles: async () => {},
+        deleteAppFiles: () => vault.revoke(),
       });
       setHasPin(false);
+      setPhraseActive(await vault.exists());
       setAccueilState('aucun');
       setDiscretState(false);
       setThemeState('systeme');

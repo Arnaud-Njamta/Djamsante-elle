@@ -44,6 +44,11 @@ export default function CreateCode() {
       setPin('');
       setFirst(null);
       setMsg('');
+      if (await repo.getProfil()) {
+        // Espace retrouvé (coffre perdu puis phrase de secours) : ne jamais écraser le profil existant.
+        await s.setAccueil('fait');
+        return router.replace('/accueil');
+      }
       // Le profil et la date des dernières règles sont écrits seulement maintenant, dans la base chiffrée.
       const d = draft.current;
       const currentYear = new Date().getFullYear();

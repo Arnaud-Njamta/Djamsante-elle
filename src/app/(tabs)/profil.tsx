@@ -201,6 +201,7 @@ export default function Profil() {
           <>
             <Button label={pr.exporter} kind="secondary" icon="share" onPress={exportData} />
             <Button label={t.code.changer} kind="secondary" icon="key" onPress={() => router.push('/changer-code')} />
+            <Button label={s.phraseActive ? t.secours.titreActive : t.secours.titre} kind="secondary" icon="life-buoy" onPress={() => router.push('/phrase-secours')} />
             <Button label={pr.verrouiller} kind="secondary" icon="lock" onPress={s.lock} />
           </>
         ) : null}
