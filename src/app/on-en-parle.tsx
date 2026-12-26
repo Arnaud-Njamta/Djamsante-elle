@@ -20,6 +20,7 @@ import { EmptyState, RemoteView, useRemote } from '../ui/states';
 import { font, radius } from '../ui/theme';
 import { DistressCard, useGarderPourMoi } from '../ui/DistressCard';
 import { Input } from '../ui/Input';
+import { DemoBanner } from '../ui/DemoBanner';
 
 function OnEnParle() {
   const s = useSession();
@@ -71,6 +72,7 @@ function OnEnParle() {
 
   return (
     <Screen header={header}>
+      <DemoBanner />
       <RemoteView r={r} skeleton={2}>
         {(d) => (
           <>
@@ -140,6 +142,7 @@ function OnEnParle() {
                     <Text style={{ fontFamily: font.extrabold, fontSize: 40, lineHeight: 40, color: p.primary }}>“</Text>
                     <Txt style={{ fontSize: Math.round(17 * L.scale), lineHeight: Math.round(26 * L.scale) }}>{x.texte}</Txt>
                     <AuthorLine a={x.auteur} date={x.date} size={32} />
+                    {x.mienne ? null : <Pill label={t.actualites.exemple} />}
                   </Card>
                 </FadeIn>
               ))}

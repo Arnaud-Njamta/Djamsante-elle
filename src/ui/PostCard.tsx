@@ -122,7 +122,7 @@ export function PostCard({ post, onOpen, onReact, onMore, saved, onSave, full, p
       {post.titre ? <Txt variant="h2">{post.titre}</Txt> : null}
       <Txt style={full ? { fontSize: Math.round(17 * L.scale), lineHeight: Math.round(27 * L.scale) } : undefined}>{full || post.texte.length < 280 ? post.texte : `${post.texte.slice(0, 260).trim()}…`}</Txt>
       {post.motif && post.mienne ? <Txt variant="small" color={p.period}>{fill(s.motifEquipe, { motif: post.motif })}</Txt> : null}
-      {post.mienne && post.soutenue ? (
+      {post.mienne && post.soutenue && !post.demo ? (
         <View style={{ backgroundColor: p.lavender, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 }}>
           <Text style={{ fontFamily: font.semibold, fontSize: 13, color: p.primary }}>{s.soutenue}</Text>
         </View>

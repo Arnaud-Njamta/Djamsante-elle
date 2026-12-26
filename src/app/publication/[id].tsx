@@ -8,7 +8,7 @@ import { detecteDetresse } from '../../community/distress.ts';
 import { espaceFor, LIMITES, screenText } from '../../community/moderation.ts';
 import { useCommunityProfile } from '../../state/communityProfile';
 import { useSession } from '../../state/session';
-import { Button, Card, Note, Screen, ToggleRow, TopBar, Txt } from '../../ui/components';
+import { Button, Card, Note, Pill, Screen, ToggleRow, TopBar, Txt } from '../../ui/components';
 import { FadeIn } from '../../ui/motion';
 import { AuthorLine, PostCard } from '../../ui/PostCard';
 import { PrivateGate } from '../../ui/PrivateGate';
@@ -17,6 +17,7 @@ import { font, radius } from '../../ui/theme';
 import { usePostActions } from '../../ui/usePostActions';
 import { DistressCard, useGarderPourMoi } from '../../ui/DistressCard';
 import { Input } from '../../ui/Input';
+import { DemoBanner } from '../../ui/DemoBanner';
 
 function Detail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -84,6 +85,7 @@ function Detail() {
 
   return (
     <Screen header={header}>
+      <DemoBanner />
       <PostCard post={post} full onReact={(x) => community.react(post.id, x).then(r.reload).catch(() => {})} saved={acts.saved.has(post.id)} onSave={acts.saved.available ? acts.onSave(post.id) : undefined} onMore={() => acts.open(post)} />
       <Txt variant="h2">{so.detail.reponses}</Txt>
       {reponses.length === 0 ? <Txt variant="muted">{so.detail.reponsesVide}</Txt> : null}
@@ -91,6 +93,7 @@ function Detail() {
         <FadeIn key={x.id} index={Math.min(i, 6)}>
           <Card style={x.auteur.role === 'pro' ? { borderColor: p.teal, borderWidth: 1.5 } : undefined}>
             <AuthorLine a={x.auteur} date={x.date} size={36} />
+            {community.demo && !x.mienne ? <Pill label={t.actualites.exemple} /> : null}
             <Txt>{x.texte}</Txt>
             {x.statut === 'en_attente' ? <Txt variant="small" color={p.primary}>{so.statuts.en_attente}</Txt> : null}
             {x.auteur.role === 'pro' ? <Txt variant="small">{so.detail.proNote}</Txt> : null}

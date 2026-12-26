@@ -129,6 +129,7 @@ export default function Magazine() {
               <Text style={{ fontFamily: editorial.bold, fontSize: 52, lineHeight: 52, color: p.period }}>“</Text>
               <Text style={{ fontFamily: editorial.bold, fontSize: L.tablet ? 24 : 20, lineHeight: L.tablet ? 30 : 26, color: p.ink }}>{x.titre}</Text>
               <Txt variant="muted">{x.texte.split('\n')[0].slice(0, 180)}</Txt>
+              <Pill label={m.exemple} />
               <AuthorLine a={x.auteur} date={x.date} extra={fill(m.minutes, { n: x.minutes ?? 2 })} />
             </Card>
           ))}

@@ -18,6 +18,7 @@ import { SavedList } from '../ui/SavedList';
 import { EmptyState, RemoteView, useRemote } from '../ui/states';
 import { font } from '../ui/theme';
 import { usePostActions } from '../ui/usePostActions';
+import { DemoBanner } from '../ui/DemoBanner';
 
 type Onglet = 'publications' | 'enregistrees' | 'brouillons';
 
@@ -56,6 +57,7 @@ function ProfilCommunaute() {
     <Screen header={header}>
       <Txt variant="eyebrow">{espace === 'ado' ? t.communaute.espaceAdo : t.communaute.espaceAdulte}</Txt>
       <Txt variant={L.tablet ? 'big' : 'title'}>{so.profil.titre}</Txt>
+      <DemoBanner />
       {edit ? (
         <Card>
           <CommunityProfileForm

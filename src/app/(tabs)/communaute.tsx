@@ -1,6 +1,5 @@
 // Communauté (M12) : « Les voix », « Cercles », « On en parle ? ». Deux espaces étanches selon l'âge,
 // pensés chacun pour leur public : ludique et très protégé pour les 13-17 ans, sobre pour les adultes.
-import { Feather } from '@expo/vector-icons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { CercleCard, CommunityHero, QuestionTeaser } from '../../ui/community';
@@ -20,6 +19,7 @@ import { PrivateGate } from '../../ui/PrivateGate';
 import { EmptyState, RemoteView, useRemote } from '../../ui/states';
 import { font } from '../../ui/theme';
 import { usePostActions } from '../../ui/usePostActions';
+import { DemoBanner } from '../../ui/DemoBanner';
 
 type Vue = 'voix' | 'cercles' | 'question';
 
@@ -116,7 +116,7 @@ function Cercles({ espace }: { espace: Espace }) {
 
 function Communaute() {
   const s = useSession();
-  const { t, profil, palette: p } = s;
+  const { t, profil } = s;
   const so = t.social;
   const params = useLocalSearchParams<{ vue?: Vue }>();
   const [vue, setVue] = useState<Vue>(params.vue === 'cercles' || params.vue === 'question' ? params.vue : 'voix');
@@ -126,14 +126,7 @@ function Communaute() {
   return (
     <Screen header={<TopBar onHelp={() => router.push('/aide')} onQuickExit={s.quickExit} />}>
       {espace ? <CommunityHero espace={espace} /> : null}
-      {community.demo ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Feather name="eye" size={14} color={p.muted} />
-          <Txt variant="small" style={{ flex: 1 }}>
-            {so.demo}
-          </Txt>
-        </View>
-      ) : null}
+      <DemoBanner />
 
       {!espace ? (
         <EmptyState emoji="🔒" title={t.tabs.communaute} text={t.communaute.pasAcces} action={t.tabs.profil} icon="user" onAction={() => router.push('/profil')} />

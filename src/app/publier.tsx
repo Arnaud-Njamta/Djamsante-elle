@@ -22,6 +22,7 @@ import { PostCard } from '../ui/PostCard';
 import { PrivateGate } from '../ui/PrivateGate';
 import { font, radius } from '../ui/theme';
 import { Input } from '../ui/Input';
+import { DemoBanner } from '../ui/DemoBanner';
 
 const NATURE_EMOJI: Record<Nature, string> = { temoignage: '💬', question: '❓', astuce: '💡' };
 
@@ -159,6 +160,7 @@ function Publier() {
     return (
       <Screen header={header} animate={false}>
         <Steps labels={steps} current={allOk ? 2 : 1} />
+        <DemoBanner />
         <FadeIn>
           <View style={{ gap: 14 }}>
             <Txt variant={L.tablet ? 'big' : 'title'}>{pu.apercuTitre}</Txt>
@@ -188,6 +190,7 @@ function Publier() {
   return (
     <Screen header={header}>
       <Steps labels={steps} current={0} />
+      <DemoBanner />
       <Txt variant="eyebrow">{espaceLabel}</Txt>
       <Txt variant={L.tablet ? 'big' : 'title'}>{pu.titre}</Txt>
 

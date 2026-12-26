@@ -16,6 +16,7 @@ import { PrivateGate } from '../../ui/PrivateGate';
 import { EmptyState, RemoteView, useRemote } from '../../ui/states';
 import { font } from '../../ui/theme';
 import { usePostActions } from '../../ui/usePostActions';
+import { DemoBanner } from '../../ui/DemoBanner';
 
 function CercleScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -69,6 +70,7 @@ function CercleScreen() {
           ))}
         </View>
       </LinearGradient>
+      <DemoBanner />
       <Txt variant="small">{so.cercle.regles}</Txt>
       <Button label={so.cercle.partagerIci} icon="feather" onPress={() => router.push({ pathname: '/publier', params: { cercle: c.id } })} />
       <RemoteView r={feed} skeleton={2}>

@@ -14,6 +14,7 @@ import { FadeIn } from '../../ui/motion';
 import { PrivateGate } from '../../ui/PrivateGate';
 import { font, radius } from '../../ui/theme';
 import { Input } from '../../ui/Input';
+import { DemoBanner } from '../../ui/DemoBanner';
 
 function Signaler() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -45,6 +46,7 @@ function Signaler() {
 
   return (
     <Screen header={<TopBar onBack={() => router.back()} backLabel={t.social.actions.fermer} onHelp={() => router.push('/aide')} />}>
+      <DemoBanner />
       {done ? (
         <FadeIn>
           <Card style={{ alignItems: 'center', paddingVertical: 30 }}>

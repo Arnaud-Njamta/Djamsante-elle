@@ -36,7 +36,7 @@ export type MagItem = {
 export type Dossier = { id: string; titre: string; chapo: string; cover: Cover; items: string[]; audience: Audience };
 
 const SF = { nom: 'Sage-femme (exemple)', role: 'pro' as const, fonction: 'Sage-femme' };
-const EQ = { nom: 'Équipe DjamSanté', role: 'equipe' as const };
+const EQ = { nom: 'Équipe DjamSanté (exemple)', role: 'equipe' as const };
 
 export const MAGAZINE: MagItem[] = [
   {

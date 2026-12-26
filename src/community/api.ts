@@ -108,7 +108,7 @@ export interface ModerationApi {
   historique(): Promise<EntreeHistorique[]>;
   reponsesQuestion(): Promise<{ question: QuestionJour; reponses: ReponseQuestion[] }[]>;
   decider(kind: ElementFile['kind'] | 'signalement' | 'compte', id: string, action: ActionModeration, motif?: string): Promise<void>;
-  tableau(): Promise<{ aValider: number; aValiderAdo: number; signalements: number; signalementsUrgents: number; articles: number; reponses: number; delaiMoyenH: number }>;
+  tableau(): Promise<{ aValider: number; aValiderAdo: number; signalements: number; signalementsUrgents: number; articles: number; reponses: number }>;
 }
 
 const nowIso = () => new Date().toISOString();
@@ -346,7 +346,6 @@ export class DemoCommunity implements CommunityApi, ModerationApi {
       signalementsUrgents: s.filter((x) => x.motif === 'danger' || x.motif === 'harcelement').length,
       articles: f.filter((x) => x.kind === 'article').length,
       reponses: this.reponsesQ.filter((r) => r.statut === 'en_attente').length,
-      delaiMoyenH: 3,
     };
   }
 

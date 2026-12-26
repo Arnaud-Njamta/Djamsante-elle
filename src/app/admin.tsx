@@ -18,6 +18,7 @@ import { timeAgo } from '../ui/PostCard';
 import { EmptyState, ErrorState, SkeletonCard, useRemote } from '../ui/states';
 import { font, radius } from '../ui/theme';
 import { Input } from '../ui/Input';
+import { DemoBanner } from '../ui/DemoBanner';
 
 type Section = 'tableau' | 'file' | 'signalements' | 'articles' | 'question' | 'comptes' | 'historique';
 const SECTIONS: { id: Section; label: string; icon: IconName }[] = [
@@ -233,18 +234,17 @@ function Content({ section, go, v, bump }: { section: Section; go: (s: Section) 
           <Kpi label="Signalements ouverts" value={d.signalements} hint={`dont ${d.signalementsUrgents} urgents`} icon="flag" tone="period" onPress={() => go('signalements')} />
           <Kpi label="Articles soumis" value={d.articles} hint="relecture éditoriale" icon="file-text" onPress={() => go('articles')} />
           <Kpi label="Réponses à lire" value={d.reponses} hint="question de la semaine" icon="help-circle" onPress={() => go('question')} />
-          <Kpi label="Délai moyen" value={`${d.delaiMoyenH} h`} hint="objectif : < 12 h (13-17 ans), < 24 h" icon="clock" tone="teal" />
           <Kpi label="Comptes suspendus" value={(comptes.data ?? []).filter((c) => c.statut === 'suspendu').length} hint="pseudonymes uniquement" icon="user-x" tone="teal" onPress={() => go('comptes')} />
         </Grid>
         <Grid cols={L.wide ? 2 : 1}>
           <Card fill>
-            <Txt variant="h3">Règles de modération</Txt>
+            <Txt variant="h3">Règles prévues à l’ouverture (rien n’est en service)</Txt>
             {[
               'Espace 13-17 ans : chaque publication et réponse est relue avant affichage.',
               'Adultes : filtre automatique, puis contrôle a posteriori et signalements.',
               'Aucun message privé. Aucune photo de mineure. Aucune localisation.',
               'Un motif bienveillant accompagne chaque refus.',
-              'Détresse ou danger : protocole d’urgence, responsable de garde prévenue.',
+              'Détresse ou danger : protocole d’urgence à définir. Aujourd’hui, personne n’est prévenu.',
             ].map((x) => (
               <View key={x} style={{ flexDirection: 'row', gap: 8 }}>
                 <Feather name="check" size={16} color={p.teal} style={{ marginTop: 3 }} />
@@ -556,6 +556,7 @@ export default function Admin() {
         </View>
       ) : null}
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: L.gutter, gap: 14, paddingBottom: 60 }}>
+        <DemoBanner />
         <View style={{ width: '100%', maxWidth: 1000, alignSelf: 'center', gap: 14 }}>
           {!sidebar ? (
             <>

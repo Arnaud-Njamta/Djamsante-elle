@@ -9,6 +9,7 @@ import { useLayout } from '../../ui/layout';
 import { AuthorLine } from '../../ui/PostCard';
 import { EmptyState, ErrorState, SkeletonCard, useRemote } from '../../ui/states';
 import { editorial, font } from '../../ui/theme';
+import { DemoBanner } from '../../ui/DemoBanner';
 
 export default function Temoignage() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -26,17 +27,20 @@ export default function Temoignage() {
   if (r.error && !r.data)
     return (
       <Screen header={header}>
+      <DemoBanner />
         <ErrorState kind={r.error} onRetry={r.reload} />
       </Screen>
     );
   if (!a)
     return (
       <Screen header={header}>
+      <DemoBanner />
         <EmptyState emoji="📰" title={t.social.detail.introuvable} />
       </Screen>
     );
   return (
     <Screen header={header}>
+      <DemoBanner />
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Pill label={t.social.magazine.formats.temoignage} tone="period" />
         {a.demo ? <Pill label={t.social.magazine.exemple} /> : null}

@@ -65,7 +65,7 @@ export function MagCard({ item, layout = 'tile' }: { item: MagItem; layout?: 'un
         <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
           <Cover cover={item.cover} height={L.tablet ? 104 : 84} radius={18} style={{ width: L.tablet ? 132 : 100 }} artSize={L.tablet ? 90 : 72} />
           <View style={{ flex: 1, gap: 4 }}>
-            <Text style={{ fontFamily: font.extrabold, fontSize: 11, letterSpacing: 1, color: p.primary }}>{m.formats[item.format].toUpperCase()}</Text>
+            <Text style={{ fontFamily: font.extrabold, fontSize: 11, letterSpacing: 1, color: p.primary }}>{m.formats[item.format].toUpperCase()} · {m.exemple.toUpperCase()}</Text>
             <Text numberOfLines={3} style={{ fontFamily: editorial.bold, fontSize: L.tablet ? 19 : 17, lineHeight: L.tablet ? 25 : 22, color: p.ink }}>
               {item.titre}
             </Text>
@@ -82,7 +82,10 @@ export function MagCard({ item, layout = 'tile' }: { item: MagItem; layout?: 'un
         </View>
       </Cover>
       <View style={{ padding: L.tablet ? 20 : 16, gap: 6 }}>
-        <Pill label={m.categories[item.categorie]} tone="mint" />
+        <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+          <Pill label={m.categories[item.categorie]} tone="mint" />
+          <Pill label={m.exemple} />
+        </View>
         <Text style={{ fontFamily: editorial.bold, fontSize: L.tablet ? 21 : 19, lineHeight: L.tablet ? 27 : 25, color: p.ink }}>{item.titre}</Text>
         <Txt variant="muted">{item.chapo}</Txt>
         <MagMeta item={item} />

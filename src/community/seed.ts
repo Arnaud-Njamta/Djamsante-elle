@@ -4,7 +4,7 @@ import type { Auteur, Compte, EntreeHistorique, Publication, QuestionJour, Repon
 
 type Seed = Omit<Publication, 'mesReactions' | 'mienne' | 'soutenue'> & { remerciements: number };
 
-const equipe: Auteur = { nom: 'Équipe DjamSanté', avatar: '💜', couleur: '#5034A3', role: 'admin', anonyme: false };
+const equipe: Auteur = { nom: 'Équipe DjamSanté (exemple)', avatar: '💜', couleur: '#5034A3', role: 'admin', anonyme: false };
 const sageFemme: Auteur = { nom: 'Sage-femme (exemple)', avatar: '🩺', couleur: '#08796F', role: 'pro', anonyme: false };
 const anonyme: Auteur = { nom: null, avatar: '🌙', couleur: '#6B6580', role: 'membre', anonyme: true };
 const m = (nom: string, avatar: string, couleur: string): Auteur => ({ nom: `${nom} (exemple)`, avatar, couleur, role: 'membre', anonyme: false });
@@ -153,11 +153,11 @@ export const SEED_SIGNALEMENTS: Signalement[] = [
 ];
 
 export const SEED_COMPTES: Compte[] = [
-  { id: 'c1', pseudo: 'Étoile', avatar: '⭐', couleur: '#5034A3', espace: 'ado', depuis: '2026-10-02T00:00:00.000Z', publications: 6, signalements: 0, statut: 'actif' },
-  { id: 'c2', pseudo: 'Perle', avatar: '⭐', couleur: '#5034A3', espace: 'ado', depuis: '2026-12-01T00:00:00.000Z', publications: 1, signalements: 0, statut: 'actif' },
-  { id: 'c3', pseudo: 'Mireille', avatar: '🌺', couleur: '#B83A62', espace: 'adulte', depuis: '2026-09-12T00:00:00.000Z', publications: 14, signalements: 0, statut: 'actif' },
-  { id: 'c4', pseudo: 'Nadège', avatar: '🦋', couleur: '#7055C6', espace: 'adulte', depuis: '2026-11-20T00:00:00.000Z', publications: 3, signalements: 1, statut: 'actif' },
-  { id: 'c5', pseudo: 'Vendeuse22', avatar: '🔥', couleur: '#A03142', espace: 'adulte', depuis: '2026-12-10T00:00:00.000Z', publications: 2, signalements: 4, statut: 'suspendu' },
+  { id: 'c1', pseudo: 'Étoile (exemple)', avatar: '⭐', couleur: '#5034A3', espace: 'ado', depuis: '2026-10-02T00:00:00.000Z', publications: 6, signalements: 0, statut: 'actif' },
+  { id: 'c2', pseudo: 'Perle (exemple)', avatar: '⭐', couleur: '#5034A3', espace: 'ado', depuis: '2026-12-01T00:00:00.000Z', publications: 1, signalements: 0, statut: 'actif' },
+  { id: 'c3', pseudo: 'Mireille (exemple)', avatar: '🌺', couleur: '#B83A62', espace: 'adulte', depuis: '2026-09-12T00:00:00.000Z', publications: 14, signalements: 0, statut: 'actif' },
+  { id: 'c4', pseudo: 'Nadège (exemple)', avatar: '🦋', couleur: '#7055C6', espace: 'adulte', depuis: '2026-11-20T00:00:00.000Z', publications: 3, signalements: 1, statut: 'actif' },
+  { id: 'c5', pseudo: 'Vendeuse22 (exemple)', avatar: '🔥', couleur: '#A03142', espace: 'adulte', depuis: '2026-12-10T00:00:00.000Z', publications: 2, signalements: 4, statut: 'suspendu' },
 ];
 
 export const SEED_HISTORIQUE: EntreeHistorique[] = [

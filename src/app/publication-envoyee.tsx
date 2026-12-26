@@ -10,6 +10,7 @@ import { useLayout } from '../ui/layout';
 import { FadeIn, Float } from '../ui/motion';
 import { PrivateGate } from '../ui/PrivateGate';
 import { font } from '../ui/theme';
+import { DemoBanner } from '../ui/DemoBanner';
 
 function Envoyee() {
   const { statut, id, type, detresse } = useLocalSearchParams<{ statut: 'publie' | 'en_attente'; id: string; type: string; detresse?: string }>();
@@ -26,12 +27,13 @@ function Envoyee() {
   return (
     <Screen header={<TopBar onBack={() => router.replace('/communaute')} backLabel={e.retour} />} center>
       {detresse ? <DistressCard /> : null}
+      <DemoBanner />
       <FadeIn>
         <Card style={{ alignItems: 'center', paddingVertical: L.tablet ? 44 : 30, gap: 14 }}>
           <Float>
             <View>
               <Portrait variant={ado ? 'jeune' : 'femme'} size={L.tablet ? 150 : 120} />
-              {detresse ? null : <Text style={{ position: 'absolute', right: -6, top: -6, fontSize: L.tablet ? 40 : 32 }}>{publie ? '🎉' : '💌'}</Text>}
+              {detresse ? null : <Text style={{ position: 'absolute', right: -6, top: -6, fontSize: L.tablet ? 40 : 32 }}>{publie ? '👀' : '💌'}</Text>}
             </View>
           </Float>
           <Txt variant={L.tablet ? 'big' : 'title'} center>

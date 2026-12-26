@@ -107,7 +107,7 @@ export function QuestionTeaser({ espace }: { espace: Espace }) {
         </View>
         {selection[0] ? (
           <View style={{ backgroundColor: '#FFFFFFCC', borderRadius: 16, padding: 12 }}>
-            <Text style={{ fontFamily: font.medium, fontSize: 14, color: '#241847', lineHeight: 20 }}>« {selection[0].texte} »</Text>
+            <Text style={{ fontFamily: font.medium, fontSize: 14, color: '#241847', lineHeight: 20 }}>« {selection[0].texte} » ({t.social.magazine.exemple.toLowerCase()})</Text>
           </View>
         ) : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
