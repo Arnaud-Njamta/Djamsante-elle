@@ -1,7 +1,7 @@
 // Signaler une publication ou une réponse (F12.6) : anonyme pour l'autrice, motifs clairs, « danger » en priorité.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { View } from 'react-native';
 import { community } from '../../community/api.ts';
 import { espaceFor, MOTIFS_SIGNALEMENT, type MotifSignalement } from '../../community/moderation.ts';
 import { useSaved } from '../../state/saved';
@@ -13,6 +13,7 @@ import { useLayout } from '../../ui/layout';
 import { FadeIn } from '../../ui/motion';
 import { PrivateGate } from '../../ui/PrivateGate';
 import { font, radius } from '../../ui/theme';
+import { Input } from '../../ui/Input';
 
 function Signaler() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -81,7 +82,7 @@ function Signaler() {
           {motif === 'danger' ? <Note tone="danger" icon="phone-call">{so.urgence}</Note> : null}
           <Card>
             <Txt variant="h3">{so.details}</Txt>
-            <TextInput
+            <Input
               value={details}
               onChangeText={(v) => setDetails(v.slice(0, 300))}
               multiline

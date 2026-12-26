@@ -12,6 +12,8 @@ export const en: Dict = {
     annuler: 'Cancel',
     enregistrer: 'Save',
     supprimer: 'Delete',
+    saisieRetrouvee: 'We found what you were writing. It is not saved yet.',
+    saisieEffacer: 'Delete what I had started',
     fermer: 'Close',
     oui: 'Yes',
     non: 'No',

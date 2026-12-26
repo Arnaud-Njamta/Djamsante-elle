@@ -2,13 +2,15 @@
 // Trois temps : écrire → aperçu → consentement explicite. Brouillons chiffrés sur le téléphone.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { cercleById, cerclesFor, community, NATURES, type CercleId, type Nature, type Publication } from '../community/api.ts';
 import { LIMITES, espaceFor, screenText } from '../community/moderation.ts';
 import type { BrouillonLocal } from '../data/repository.ts';
 import { fill } from '../i18n/index.ts';
 import { useCommunityProfile } from '../state/communityProfile';
 import { useSession } from '../state/session';
+import { useDraft } from '../state/useDraft';
+import { DraftNotice } from '../ui/DraftNotice';
 import { OptionList } from '../ui/choices';
 import { Button, Card, Note, Screen, ToggleRow, TopBar, Txt } from '../ui/components';
 import { CheckRow, Chip, HScroll, Steps } from '../ui/kit';
@@ -17,6 +19,7 @@ import { FadeIn, PressableScale } from '../ui/motion';
 import { PostCard } from '../ui/PostCard';
 import { PrivateGate } from '../ui/PrivateGate';
 import { font, radius } from '../ui/theme';
+import { Input } from '../ui/Input';
 
 const NATURE_EMOJI: Record<Nature, string> = { temoignage: '💬', question: '❓', astuce: '💡' };
 
@@ -44,6 +47,17 @@ function Publier() {
   const [drafts, setDrafts] = useState<BrouillonLocal[]>([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ tone: 'info' | 'warning'; text: string } | null>(null);
+
+  const draft = useDraft('publier', { draftId, nature, cercle, article, titre, texte, anonyme }, !texte.trim() && !titre.trim(), (d) => {
+    setNature(d.nature);
+    setCercle(cercles.find((c) => c.id === d.cercle)?.id ?? initialCercle);
+    setArticle(d.article && espace === 'adulte');
+    setTitre(d.titre);
+    setTexte(d.texte);
+    setAnonyme(d.anonyme);
+    // Le brouillon d'origine a pu être supprimé depuis : dans ce cas, un nouveau sera créé.
+    repo?.listBrouillons().then((l) => setDraftId(l.find((b) => b.id === d.draftId)?.id)).catch(() => {});
+  });
 
   useEffect(() => {
     if (cp.loaded && !cp.profil) router.replace('/communaute');
@@ -107,6 +121,7 @@ function Publier() {
       const r = await community.publish(prof, { type, nature, cercle, titre: type === 'article' ? titre : undefined, texte, anonyme: anonymeFinal, consentement: consent.visible && consent.identite && consent.retrait });
       if (r.statut === 'refuse') return setMsg({ tone: 'warning', text: t.communaute.refus[r.raison] });
       if (draftId && repo) await repo.deleteBrouillon(draftId).catch(() => {});
+      await draft.discard().catch(() => {});
       router.replace({ pathname: '/publication-envoyee', params: { statut: r.statut, id: r.id, type } });
     } catch {
       setMsg({ tone: 'warning', text: so.etats.erreurTexte });
@@ -152,6 +167,15 @@ function Publier() {
       <Txt variant="eyebrow">{espaceLabel}</Txt>
       <Txt variant={L.tablet ? 'big' : 'title'}>{pu.titre}</Txt>
 
+      <DraftNotice
+        visible={draft.retrouve}
+        onErase={() => {
+          setDraftId(undefined);
+          setTitre('');
+          setTexte('');
+          void draft.discard();
+        }}
+      />
       {drafts.length ? (
         <Card>
           <Txt variant="h3">{pu.brouillons}</Txt>
@@ -198,10 +222,11 @@ function Publier() {
         </HScroll>
         {espace === 'adulte' ? <ToggleRow title={pu.article} subtitle={pu.articleAide} value={article} onChange={setArticle} /> : null}
         {type === 'article' ? (
-          <TextInput value={titre} onChangeText={(v) => setTitre(v.slice(0, LIMITES.titre))} placeholder={pu.titreArticle} placeholderTextColor={p.muted} accessibilityLabel={pu.titreArticle} style={[input, { fontFamily: font.bold, fontSize: 18 }]} />
+          <Input value={titre} onChangeText={(v) => setTitre(v.slice(0, LIMITES.titre))} placeholder={pu.titreArticle} placeholderTextColor={p.muted} accessibilityLabel={pu.titreArticle} style={[input, { fontFamily: font.bold, fontSize: 18 }]} />
         ) : null}
-        <TextInput
+        <Input
           value={texte}
+          editable={draft.loaded}
           onChangeText={(v) => setTexte(v.slice(0, max))}
           placeholder={pu.placeholders[nature]}
           placeholderTextColor={p.muted}

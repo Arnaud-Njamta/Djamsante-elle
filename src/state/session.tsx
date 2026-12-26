@@ -19,9 +19,13 @@ import { getOrCreateDataKey } from '../security/keyManager.ts';
 import { PinGuard, type UnlockResult } from '../security/pinGuard.ts';
 import { SECRET_KEYS } from '../security/secretStore.ts';
 import { wipeEverything } from '../security/wipe.ts';
+import { finishDrafts, type DraftSaver } from './draftSaver.ts';
 import { usePalette, type Palette, type ThemePref } from '../ui/theme';
 
 export const DB_NAME = 'djamsante.db';
+/** Délai laissé aux dernières écritures avant la fermeture ; l'écran privé, lui, disparaît tout de suite. */
+const DELAI_SAISIE_MS = 500;
+type Saver = Pick<DraftSaver<unknown>, 'flush'>;
 export type Accueil = 'aucun' | 'decouverte' | 'fait';
 
 type Session = {
@@ -47,6 +51,8 @@ type Session = {
   lock(): Promise<void>;
   quickExit(): Promise<void>;
   touched(): void;
+  /** Déclare une saisie en cours à écrire avant tout verrouillage ; renvoie la fonction de retrait. */
+  registerDraft(s: Saver): () => void;
   saveProfil(p: Omit<Profil, 'id'>): Promise<void>;
   bump(): void;
   wipe(): Promise<boolean>;
@@ -75,6 +81,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const dbRef = useRef<SQLiteDatabase | null>(null);
   // Référence à jour pour les actions appelées juste après l'ouverture (l'état React arrive au rendu suivant).
   const repoRef = useRef<Repository | null>(null);
+  const savers = useRef(new Set<Saver>());
   const palette = usePalette(themePref);
 
   useEffect(() => {
@@ -98,9 +105,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const db = dbRef.current;
     dbRef.current = null;
     repoRef.current = null;
+    const ecrites = finishDrafts(savers.current, DELAI_SAISIE_MS);
     setRepo(null);
     setProfil(null);
+    await ecrites;
     if (db) await db.closeAsync().catch(() => {});
+  }, []);
+
+  const registerDraft = useCallback((s: Saver) => {
+    const set = savers.current;
+    set.add(s);
+    // En quittant l'écran : dernière écriture, puis retrait.
+    return () => void s.flush().then(() => set.delete(s));
   }, []);
 
   const openDb = useCallback(async () => {
@@ -118,6 +134,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     dbRef.current = db;
     const r = new Repository({ db: sql, uuid: randomUUID, today: () => localToday() });
     setEncrypted(isEncrypted);
+    await r.purgeSaisies().catch(() => {});
     const p = await r.getProfil();
     repoRef.current = r;
     setProfil(p);
@@ -202,6 +219,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       router.replace('/apprendre');
     },
     touched: () => autoLock.activity(),
+    registerDraft,
     async saveProfil(p) {
       const r = repoRef.current;
       if (!r) throw new Error('verrouille');

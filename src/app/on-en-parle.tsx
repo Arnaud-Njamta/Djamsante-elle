@@ -3,7 +3,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { community } from '../community/api.ts';
 import { espaceFor, LIMITES, screenText } from '../community/moderation.ts';
 import { useCommunityProfile } from '../state/communityProfile';
@@ -17,6 +17,7 @@ import { AuthorLine } from '../ui/PostCard';
 import { PrivateGate } from '../ui/PrivateGate';
 import { EmptyState, RemoteView, useRemote } from '../ui/states';
 import { font, radius } from '../ui/theme';
+import { Input } from '../ui/Input';
 
 function OnEnParle() {
   const s = useSession();
@@ -83,7 +84,7 @@ function OnEnParle() {
 
             <Card>
               <Txt variant="h3">{q.taReponse}</Txt>
-              <TextInput
+              <Input
                 value={texte}
                 onChangeText={(v) => setTexte(v.slice(0, LIMITES.reponse))}
                 placeholder={q.placeholder}

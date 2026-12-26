@@ -1,15 +1,17 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { TextInput } from 'react-native';
 import type { RessentiComplet } from '../data/repository.ts';
 import { localToday } from '../domain/dates.ts';
 import { SYMPTOMES, urgencySignals, type EffetActivites, type Symptome } from '../domain/signals.ts';
 import { formatDayMonth } from '../i18n/index.ts';
 import { useSession } from '../state/session';
+import { useDraft } from '../state/useDraft';
+import { DraftNotice } from '../ui/DraftNotice';
 import { Button, Choice, Grid, Note, Screen, Section, TopBar, Txt } from '../ui/components';
 import { PainSlider } from '../ui/PainSlider';
 import { PrivateGate } from '../ui/PrivateGate';
 import { font, radius } from '../ui/theme';
+import { Input } from '../ui/Input';
 
 function Ressenti() {
   const s = useSession();
@@ -17,14 +19,22 @@ function Ressenti() {
   const params = useLocalSearchParams<{ date?: string }>();
   const date = params.date && /^\d{4}-\d{2}-\d{2}$/.test(params.date) && params.date <= localToday() ? params.date : localToday();
   const r = t.ressenti;
-  const [v, setV] = useState<RessentiComplet>({ date, douleur: null, localisations: [], symptomes: [], effet_activites: null, humeur: null, energie: null, sommeil: null, note: '' });
+  const vide: RessentiComplet = { date, douleur: null, localisations: [], symptomes: [], effet_activites: null, humeur: null, energie: null, sommeil: null, note: '' };
+  const [v, setV] = useState<RessentiComplet>(vide);
+  /** Ce qui est déjà enregistré pour ce jour ; null tant que la lecture n'est pas finie. */
+  const [base, setBase] = useState<RessentiComplet | null>(null);
+  const saisie = `ressenti:${date}`;
+  const draft = useDraft(saisie, v, JSON.stringify(v) === JSON.stringify(base), setV, base?.date === date);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     repo?.listRessentis().then((all) => {
       const existing = all.find((x) => x.date === date);
-      if (existing) setV({ ...existing, note: existing.note ?? '' });
+      const depart = existing ? { ...existing, note: existing.note ?? '' } : vide;
+      setV(depart);
+      setBase(depart);
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- « vide » ne dépend que de la date
   }, [repo, date]);
 
   if (!repo) return null;
@@ -33,7 +43,8 @@ function Ressenti() {
   const save = async () => {
     setBusy(true);
     try {
-      await repo.saveRessenti({ ...v, note: v.note?.trim() ? v.note.trim() : null });
+      await draft.flush();
+      await repo.saveRessenti({ ...v, note: v.note?.trim() ? v.note.trim() : null }, saisie);
       s.bump();
       const flux = (await repo.listFlux()).find((f) => f.date === date)?.flux;
       // Niveau 3 : la page d'aide s'affiche immédiatement, sans attendre.
@@ -52,6 +63,13 @@ function Ressenti() {
         {formatDayMonth(lang, date)} · {r.sousTitre}
       </Txt>
 
+      <DraftNotice
+        visible={draft.retrouve}
+        onErase={() => {
+          setV(base ?? vide);
+          void draft.discard();
+        }}
+      />
       <Section title={r.douleur}>
         <PainSlider value={v.douleur ?? null} onChange={(n) => setV({ ...v, douleur: n })} />
       </Section>
@@ -133,8 +151,9 @@ function Ressenti() {
       </Grid>
 
       <Txt variant="h3">{r.note}</Txt>
-      <TextInput
+      <Input
         value={v.note ?? ''}
+        editable={draft.loaded}
         onChangeText={(x) => setV({ ...v, note: x.slice(0, 300) })}
         placeholder={r.notePlaceholder}
         placeholderTextColor={p.muted}

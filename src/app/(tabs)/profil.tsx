@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Stepper } from '../../ui/choices';
 import { fill } from '../../i18n/index.ts';
-import { Alert, Share, TextInput, View } from 'react-native';
+import { Alert, Share, View } from 'react-native';
 import { classifyProfile, type PremieresRegles } from '../../domain/profile.ts';
 import type { Lang } from '../../i18n/index.ts';
 import { useSession } from '../../state/session';
@@ -10,6 +10,7 @@ import { Button, Card, Choice, Divider, Note, Pill, Screen, ToggleRow, TopBar, T
 import { font, radius, type ThemePref } from '../../ui/theme';
 import { community, type Scenario } from '../../community/api.ts';
 import { Chip } from '../../ui/kit';
+import { Input } from '../../ui/Input';
 
 const SCENARIOS: { id: Scenario; label: string }[] = [
   { id: 'normal', label: 'Normal' },
@@ -121,7 +122,7 @@ export default function Profil() {
           <Txt variant="h2">{pr.profil}</Txt>
           <Pill label={pr.types[profil.type_profil]} tone="mint" />
           <Txt variant="h3">{pr.pseudo}</Txt>
-          <TextInput
+          <Input
             value={pseudo}
             onChangeText={(v) => setPseudo(v.slice(0, 30))}
             placeholder={pr.pseudoPlaceholder}
@@ -130,7 +131,7 @@ export default function Profil() {
             style={{ borderWidth: 1, borderColor: p.line, borderRadius: radius.chip, padding: 14, fontFamily: font.regular, fontSize: 16, color: p.ink }}
           />
           <Txt variant="h3">{pr.anneeNaissance}</Txt>
-          <TextInput
+          <Input
             value={year}
             onChangeText={(v) => setYear(v.replace(/\D/g, '').slice(0, 4))}
             keyboardType="number-pad"

@@ -1,6 +1,6 @@
 // Formulaire du profil de communauté : public ou privé, pseudo, nom affiché (adultes seulement), avatar, couleur.
 import { useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { Text, View } from 'react-native';
 import type { ProfilCommunaute } from '../community/api.ts';
 import { LIMITES, screenText, type Espace } from '../community/moderation.ts';
 import { AVATARS, COULEURS } from '../state/communityProfile';
@@ -9,6 +9,7 @@ import { OptionList } from './choices';
 import { Button, Note, Txt } from './components';
 import { PressableScale } from './motion';
 import { font, radius } from './theme';
+import { Input } from './Input';
 
 export function CommunityProfileForm({ espace, initial, onSave, cta }: { espace: Espace; initial: ProfilCommunaute | null; onSave: (p: ProfilCommunaute) => Promise<void>; cta: string }) {
   const { palette: p, t } = useSession();
@@ -35,12 +36,12 @@ export function CommunityProfileForm({ espace, initial, onSave, cta }: { espace:
         ]}
       />
       <Txt variant="h3">{c.pseudo}</Txt>
-      <TextInput value={pseudo} onChangeText={(v) => setPseudo(v.slice(0, 24))} placeholder={c.pseudoPlaceholder} placeholderTextColor={p.muted} accessibilityLabel={c.pseudo} style={input} />
+      <Input value={pseudo} onChangeText={(v) => setPseudo(v.slice(0, 24))} placeholder={c.pseudoPlaceholder} placeholderTextColor={p.muted} accessibilityLabel={c.pseudo} style={input} />
       {espace === 'adulte' ? (
         pub ? (
           <>
             <Txt variant="h3">{c.nomReel}</Txt>
-            <TextInput value={nom} onChangeText={(v) => setNom(v.slice(0, 40))} placeholder={pseudo || c.pseudoPlaceholder} placeholderTextColor={p.muted} accessibilityLabel={c.nomReel} style={input} />
+            <Input value={nom} onChangeText={(v) => setNom(v.slice(0, 40))} placeholder={pseudo || c.pseudoPlaceholder} placeholderTextColor={p.muted} accessibilityLabel={c.nomReel} style={input} />
             <Note tone="warning" icon="alert-triangle">
               {c.nomReelAide}
             </Note>
@@ -52,7 +53,7 @@ export function CommunityProfileForm({ espace, initial, onSave, cta }: { espace:
       {pub ? (
         <>
           <Txt variant="h3">{t.social.profil.bio}</Txt>
-          <TextInput value={bio} onChangeText={(v) => setBio(v.slice(0, LIMITES.bio))} placeholder={t.social.profil.bioPlaceholder} placeholderTextColor={p.muted} multiline accessibilityLabel={t.social.profil.bio} style={[input, { minHeight: 70, textAlignVertical: 'top' }]} />
+          <Input value={bio} onChangeText={(v) => setBio(v.slice(0, LIMITES.bio))} placeholder={t.social.profil.bioPlaceholder} placeholderTextColor={p.muted} multiline accessibilityLabel={t.social.profil.bio} style={[input, { minHeight: 70, textAlignVertical: 'top' }]} />
           {bioRefus ? <Note tone="warning" icon="alert-triangle">{c.refus[bioRefus]}</Note> : null}
         </>
       ) : null}

@@ -2,19 +2,22 @@
 import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Text, TextInput, View } from 'react-native';
+import { Alert, Text, View } from 'react-native';
 import { JOURNAL_MAX, type EntreeJournal } from '../data/repository.ts';
 import { localToday } from '../domain/dates.ts';
 import { questionOfDay, writingStreak } from '../domain/journal.ts';
 import { isMinor } from '../domain/profile.ts';
 import { fill, formatDayMonth } from '../i18n/index.ts';
 import { useSession } from '../state/session';
+import { useDraft } from '../state/useDraft';
+import { DraftNotice } from '../ui/DraftNotice';
 import { Button, Card, Choice, Pill, Screen, TopBar, Txt } from '../ui/components';
 import { NdopPattern } from '../ui/Illustration';
 import { useLayout } from '../ui/layout';
 import { FadeIn, PressableScale } from '../ui/motion';
 import { PrivateGate } from '../ui/PrivateGate';
 import { font, radius } from '../ui/theme';
+import { Input } from '../ui/Input';
 
 const HUMEURS = [
   { key: 'rayonnante', emoji: '🤩' },
@@ -23,6 +26,7 @@ const HUMEURS = [
   { key: 'fatiguee', emoji: '😴' },
   { key: 'triste', emoji: '😢' },
 ] as const;
+const SAISIE = 'journal';
 const emojiOf = (h: string | null) => HUMEURS.find((x) => x.key === h)?.emoji ?? '📝';
 
 function Journal() {
@@ -38,10 +42,24 @@ function Journal() {
   const [humeur, setHumeur] = useState<string | null>(null);
   const [tags, setTags] = useState<string[]>([]);
   const [useQuestion, setUseQuestion] = useState(false);
+  /** Question choisie dans une saisie retrouvée : celle du jour peut avoir changé depuis. */
+  const [questionGardee, setQuestionGardee] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const ado = isMinor(profil?.annee_naissance ?? null, Number(today.slice(0, 4)));
-  const question = questionOfDay(ado ? j.questionsAdo : j.questionsAdulte, today, shift);
+  const question = questionGardee ?? questionOfDay(ado ? j.questionsAdo : j.questionsAdulte, today, shift);
+  const origine = editing ? entries.find((e) => e.id === editing) : undefined;
+  const inchange = origine
+    ? texte === origine.texte && humeur === origine.humeur && JSON.stringify(tags) === JSON.stringify(origine.etiquettes)
+    : !texte.trim() && !humeur && !tags.length;
+  const draft = useDraft(SAISIE, { editing, texte, humeur, tags, question: useQuestion ? question : null }, inchange, (d) => {
+    setEditing(d.editing);
+    setTexte(d.texte);
+    setHumeur(d.humeur);
+    setTags(d.tags);
+    setUseQuestion(d.question !== null);
+    setQuestionGardee(d.question);
+  });
 
   // eslint-disable-next-line react-hooks/preserve-manual-memoization -- pas de React Compiler dans ce projet
   const load = useCallback(async () => {
@@ -61,12 +79,16 @@ function Journal() {
     setHumeur(null);
     setTags([]);
     setUseQuestion(false);
+    setQuestionGardee(null);
+    draft.oublier();
   };
   const save = async () => {
     setBusy(true);
     try {
-      const old = editing ? entries.find((e) => e.id === editing) : undefined;
-      await repo.saveJournal({ id: editing ?? undefined, date: old?.date ?? today, texte, humeur, etiquettes: tags, question: old ? old.question : useQuestion ? question : null });
+      const old = origine;
+      await draft.flush();
+      // Page d'origine supprimée entre-temps : le texte devient une nouvelle page, il n'est jamais perdu.
+      await repo.saveJournal({ id: old?.id, date: old?.date ?? today, texte, humeur, etiquettes: tags, question: old ? old.question : useQuestion ? question : null }, SAISIE);
       reset();
       await load();
     } finally {
@@ -134,7 +156,10 @@ function Journal() {
               <Feather name={useQuestion ? 'check' : 'edit-3'} size={15} color={useQuestion ? p.heroFrom : '#FFFFFF'} />
               <Text style={{ fontFamily: font.bold, fontSize: 14, color: useQuestion ? '#4D329C' : '#FFFFFF' }}>{t.journal.nouvelle}</Text>
             </PressableScale>
-            <PressableScale onPress={() => setShift(shift + 1)} style={{ flexDirection: 'row', gap: 6, alignItems: 'center', backgroundColor: '#FFFFFF22', borderRadius: 999, paddingHorizontal: 14, minHeight: 40 }}>
+            <PressableScale onPress={() => {
+              setQuestionGardee(null);
+              setShift(shift + 1);
+            }} style={{ flexDirection: 'row', gap: 6, alignItems: 'center', backgroundColor: '#FFFFFF22', borderRadius: 999, paddingHorizontal: 14, minHeight: 40 }}>
               <Feather name="refresh-cw" size={15} color="#FFFFFF" />
               <Text style={{ fontFamily: font.bold, fontSize: 14, color: '#FFFFFF' }}>{j.autreQuestion}</Text>
             </PressableScale>
@@ -142,6 +167,13 @@ function Journal() {
         </View>
       ) : null}
 
+      <DraftNotice
+        visible={draft.retrouve}
+        onErase={() => {
+          reset();
+          void draft.discard();
+        }}
+      />
       <Card>
         <Txt variant="h3">{j.humeur}</Txt>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 6 }} accessibilityRole="radiogroup">
@@ -167,8 +199,9 @@ function Journal() {
           })}
         </View>
         {useQuestion && !editing ? <Txt variant="h3" color={p.primary}>« {question} »</Txt> : null}
-        <TextInput
+        <Input
           value={texte}
+          editable={draft.loaded}
           onChangeText={(v) => setTexte(v.slice(0, JOURNAL_MAX))}
           placeholder={j.placeholder}
           placeholderTextColor={p.muted}

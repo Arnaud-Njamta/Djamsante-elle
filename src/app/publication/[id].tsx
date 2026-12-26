@@ -2,7 +2,7 @@
 // enregistrer, signaler, ne plus voir, retirer la sienne.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { View } from 'react-native';
 import { community } from '../../community/api.ts';
 import { espaceFor, LIMITES, screenText } from '../../community/moderation.ts';
 import { useCommunityProfile } from '../../state/communityProfile';
@@ -14,6 +14,7 @@ import { PrivateGate } from '../../ui/PrivateGate';
 import { EmptyState, ErrorState, SkeletonCard, useRemote } from '../../ui/states';
 import { font, radius } from '../../ui/theme';
 import { usePostActions } from '../../ui/usePostActions';
+import { Input } from '../../ui/Input';
 
 function Detail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -87,7 +88,7 @@ function Detail() {
       ))}
       {post.statut === 'publie' && post.type === 'publication' ? (
         <Card>
-          <TextInput
+          <Input
             value={texte}
             onChangeText={(v) => setTexte(v.slice(0, LIMITES.reponse))}
             placeholder={so.detail.placeholder}

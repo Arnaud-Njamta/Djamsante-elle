@@ -26,6 +26,8 @@ export type Profil = {
 };
 
 export const JOURNAL_MAX = 2000;
+/** Une saisie abandonnée n'est pas gardée au-delà. */
+export const SAISIE_JOURS_MAX = 30;
 
 export type BrouillonLocal = { id: string; nature: string; cercle: string; titre: string | null; texte: string; anonyme: boolean; modifie_le: string };
 export type TypeEnregistrement = 'publication' | 'magazine' | 'masque';
@@ -106,6 +108,38 @@ export class Repository {
     return { ...p, id };
   }
 
+  // --- Saisies en cours (C2) : texte pas encore enregistré, chiffré comme le reste ---
+  async getSaisie<T>(cle: string): Promise<{ contenu: T; modifie_le: string } | null> {
+    const [row] = await this.db.all<{ contenu: string; modifie_le: string }>('SELECT contenu, modifie_le FROM saisie_en_cours WHERE cle=?;', [cle]);
+    return row ? { contenu: JSON.parse(row.contenu) as T, modifie_le: row.modifie_le } : null;
+  }
+
+  async setSaisie(cle: string, contenu: unknown): Promise<void> {
+    await this.db.run('INSERT INTO saisie_en_cours (cle, contenu, modifie_le) VALUES (?,?,?) ON CONFLICT(cle) DO UPDATE SET contenu=excluded.contenu, modifie_le=excluded.modifie_le;', [
+      cle,
+      JSON.stringify(contenu),
+      this.nowUtc(),
+    ]);
+  }
+
+  async deleteSaisie(cle: string): Promise<void> {
+    await this.db.run('DELETE FROM saisie_en_cours WHERE cle=?;', [cle]);
+  }
+
+  async purgeSaisies(): Promise<void> {
+    const limite = new Date(Date.parse(this.nowUtc()) - SAISIE_JOURS_MAX * 86_400_000).toISOString();
+    await this.db.run('DELETE FROM saisie_en_cours WHERE modifie_le < ?;', [limite]);
+  }
+
+  /** Enregistre pour de bon et supprime la saisie d'un seul bloc : jamais l'un sans l'autre. */
+  private async clore(saisie: string | undefined, save: () => Promise<void>): Promise<void> {
+    if (!saisie) return save();
+    await this.db.transaction(async () => {
+      await save();
+      await this.deleteSaisie(saisie);
+    });
+  }
+
   // --- Journal intime (M11) : jamais envoyé, ni à l'IA, ni dans l'étude, ni dans le résumé ---
   async listJournal(): Promise<EntreeJournal[]> {
     const rows = await this.db.all<{ id: string; date: string; texte: string; humeur: string | null; etiquettes: string | null; question: string | null; cree_le: string }>(
@@ -114,19 +148,20 @@ export class Repository {
     return rows.map((r) => ({ ...r, etiquettes: r.etiquettes ? (JSON.parse(r.etiquettes) as string[]) : [] }));
   }
 
-  async saveJournal(e: Omit<EntreeJournal, 'id' | 'cree_le'> & { id?: string }): Promise<string> {
+  async saveJournal(e: Omit<EntreeJournal, 'id' | 'cree_le'> & { id?: string }, saisie?: string): Promise<string> {
     const texte = e.texte.trim();
     if (!texte) throw new Error('texte_vide');
     if (texte.length > JOURNAL_MAX) throw new Error('texte_trop_long');
     if (e.date > this.today()) throw new Error('date_future');
     const now = this.nowUtc();
     const tags = e.etiquettes?.length ? JSON.stringify(e.etiquettes) : null;
-    if (e.id) {
-      await this.db.run('UPDATE journal SET date=?, texte=?, humeur=?, etiquettes=?, question=?, modifie_le=? WHERE id=?;', [e.date, texte, e.humeur ?? null, tags, e.question ?? null, now, e.id]);
-      return e.id;
+    const existant = e.id;
+    if (existant) {
+      await this.clore(saisie, () => this.db.run('UPDATE journal SET date=?, texte=?, humeur=?, etiquettes=?, question=?, modifie_le=? WHERE id=?;', [e.date, texte, e.humeur ?? null, tags, e.question ?? null, now, existant]));
+      return existant;
     }
     const id = this.uuid();
-    await this.db.run('INSERT INTO journal (id, date, texte, humeur, etiquettes, question, cree_le, modifie_le) VALUES (?,?,?,?,?,?,?,?);', [id, e.date, texte, e.humeur ?? null, tags, e.question ?? null, now, now]);
+    await this.clore(saisie, () => this.db.run('INSERT INTO journal (id, date, texte, humeur, etiquettes, question, cree_le, modifie_le) VALUES (?,?,?,?,?,?,?,?);', [id, e.date, texte, e.humeur ?? null, tags, e.question ?? null, now, now]));
     return id;
   }
 
@@ -242,11 +277,11 @@ export class Repository {
     }));
   }
 
-  async saveRessenti(r: RessentiComplet) {
+  async saveRessenti(r: RessentiComplet, saisie?: string) {
     if (r.douleur != null && (r.douleur < 0 || r.douleur > 10)) throw new Error('douleur_hors_limites');
     if (r.note && r.note.length > 300) throw new Error('note_trop_longue');
     const now = this.nowUtc();
-    await this.db.run(
+    await this.clore(saisie, () => this.db.run(
       `INSERT INTO ressenti (id, date, douleur, localisations, humeur, energie, sommeil, symptomes, effet_activites, note, cree_le, modifie_le)
        VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
        ON CONFLICT(date) DO UPDATE SET douleur=excluded.douleur, localisations=excluded.localisations, humeur=excluded.humeur,
@@ -266,7 +301,7 @@ export class Repository {
         now,
         now,
       ],
-    );
+    ));
   }
 
   async deleteRessenti(date: CivilDate) {
@@ -320,6 +355,7 @@ export class Repository {
       journal: await this.listJournal(),
       brouillons: await this.listBrouillons(),
       enregistrements: await this.listEnregistrements(),
+      saisies_en_cours: (await this.db.all<{ cle: string; contenu: string; modifie_le: string }>('SELECT cle, contenu, modifie_le FROM saisie_en_cours ORDER BY cle;')).map((x) => ({ ...x, contenu: JSON.parse(x.contenu) as unknown })),
       consentements: await this.db.all('SELECT type, accorde, date FROM consentement ORDER BY date;'),
       signaux: await this.db.all('SELECT type, niveau, version_regles, date_detection, vu_le FROM signal ORDER BY date_detection;'),
     };

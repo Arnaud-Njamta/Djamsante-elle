@@ -12,6 +12,8 @@ export const fr = {
     annuler: 'Annuler',
     enregistrer: 'Enregistrer',
     supprimer: 'Supprimer',
+    saisieRetrouvee: 'On a retrouvé ce que tu étais en train d’écrire. Ce n’est pas encore enregistré.',
+    saisieEffacer: 'Effacer ce que j’avais commencé',
     fermer: 'Fermer',
     oui: 'Oui',
     non: 'Non',

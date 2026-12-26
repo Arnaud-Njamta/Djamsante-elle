@@ -5,7 +5,7 @@
 import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { cercleById, moderation, type ActionModeration, type Auteur, type ElementFile } from '../community/api.ts';
 import type { MotifSignalement } from '../community/moderation.ts';
@@ -17,6 +17,7 @@ import { FadeIn, PressableScale } from '../ui/motion';
 import { timeAgo } from '../ui/PostCard';
 import { EmptyState, ErrorState, SkeletonCard, useRemote } from '../ui/states';
 import { font, radius } from '../ui/theme';
+import { Input } from '../ui/Input';
 
 type Section = 'tableau' | 'file' | 'signalements' | 'articles' | 'question' | 'comptes' | 'historique';
 const SECTIONS: { id: Section; label: string; icon: IconName }[] = [
@@ -96,7 +97,7 @@ function Decision({ onDecide, validateLabel = 'Valider', canValidate = true, ext
             <Chip key={m} label={m} on={motif === m} onPress={() => setMotif(m)} />
           ))}
         </View>
-        <TextInput
+        <Input
           value={motif}
           onChangeText={setMotif}
           placeholder="Motif envoyé à l’autrice, avec bienveillance"
