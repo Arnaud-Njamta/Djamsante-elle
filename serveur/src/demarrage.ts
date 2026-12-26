@@ -1,6 +1,8 @@
 import { networkInterfaces } from 'node:os';
 import { ouvrirBase, verifierCompte } from './commun/base.ts';
+import { Limites } from './commun/limites.ts';
 import { adressesLocales } from './commun/reseau.ts';
+import { brancherComptes } from './comptes/adresses.ts';
 import { creerServeur } from './http/serveur.ts';
 import { ErreurReglage, lireReglages } from './reglages.ts';
 
@@ -15,6 +17,7 @@ async function demarrer() {
     throw new ErreurReglage('Base injoignable. Lance « npm run base », puis « npm run migrer ».');
   }
   const app = creerServeur({ baseRepond: async () => void (await base.query('SELECT 1')), journal: (l) => console.log(JSON.stringify(l)) });
+  brancherComptes(app, base, new Limites());
   app.addHook('onClose', () => base.end());
   await app.listen({ host: r.hote, port: r.port });
 

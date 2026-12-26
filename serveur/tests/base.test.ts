@@ -1,32 +1,14 @@
 // Demande un vrai PostgreSQL : DJAM_TEST_BASE = adresse d'un compte administrateur LOCAL et jetable.
 import assert from 'node:assert/strict';
-import { randomBytes } from 'node:crypto';
 import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
-import pg from 'pg';
 import { ouvrirBase, verifierCompte } from '../src/commun/base.ts';
 import { DOSSIER_SQL, migrer } from '../src/commun/migrations.ts';
+import { admin, code, executer, MOT, nomDeBase, vers } from './outils.ts';
 
-const admin = process.env.DJAM_TEST_BASE;
-if (!admin) throw new Error('DJAM_TEST_BASE manque : voir serveur/README.md, « Lancer les tests ».');
-// Ces tests créent et effacent des bases et changent un compte : jamais sur la base de travail ni sur une base distante.
-const cible = new URL(admin);
-if (!['127.0.0.1', 'localhost'].includes(cible.hostname) || cible.port === '5433') throw new Error('DJAM_TEST_BASE doit désigner la base locale réservée aux tests.');
-const MOT = randomBytes(16).toString('hex');
-const nom = `djam_test_${randomBytes(6).toString('hex')}`;
-const vers = (base: string, compte?: string) => {
-  const u = new URL(admin);
-  u.pathname = `/${base}`;
-  if (compte) [u.username, u.password] = [compte, MOT];
-  return u.href;
-};
-const executer = async (url: string, sql: string) => {
-  const c = new pg.Client({ connectionString: url });
-  await c.connect();
-  try { return await c.query(sql); } finally { await c.end(); }
-};
+const nom = nomDeBase();
 const creees: string[] = [];
 const nouvelleBase = async (n: string) => { await executer(admin, `CREATE DATABASE ${n}`); creees.push(n); return vers(n); };
 const dossier = async (fichiers: Record<string, string>) => {
@@ -34,13 +16,12 @@ const dossier = async (fichiers: Record<string, string>) => {
   for (const [f, t] of Object.entries(fichiers)) await writeFile(join(d, f), t);
   return d;
 };
-const code = (c: string) => (e: unknown) => (e as { code?: string }).code === c;
 
 before(async () => { await nouvelleBase(nom); });
 after(async () => { for (const b of creees) await executer(admin, `DROP DATABASE ${b} WITH (FORCE)`); });
 
 test('migration : base vide, puis second passage sans effet', async () => {
-  assert.deepEqual(await migrer(vers(nom), MOT, DOSSIER_SQL), ['001_acces.sql']);
+  assert.deepEqual(await migrer(vers(nom), MOT, DOSSIER_SQL), ['001_acces.sql', '002_comptes.sql']);
   assert.deepEqual(await migrer(vers(nom), MOT, DOSSIER_SQL), []);
 });
 

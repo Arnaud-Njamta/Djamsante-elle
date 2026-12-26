@@ -22,7 +22,7 @@ Le serveur enregistre l'identifiant et l'empreinte de la preuve. Il ne peut pas 
 3. L'écran présente les conséquences de la perte du code. La personne les accepte explicitement.
 4. Elle retape deux groupes tirés au hasard. Le code devient actif, et le compte aussi.
 
-Tant que l'étape 4 n'est pas faite, le compte est `code_a_confirmer` : il ne peut que confirmer ou refaire son code.
+Tant que l'étape 4 n'est pas faite, le compte est `code_a_confirmer` : il ne peut que se consulter, confirmer ou refaire son code.
 
 ## Téléphone perdu, code noté
 

@@ -32,3 +32,14 @@ export function ecartsServeur(racine: string): string[] {
 export function ecartsApplication(racine: string): string[] {
   return lister(join(racine, 'src')).flatMap((f) => imports(f).filter((i) => i.split('/').includes('serveur')).map((i) => `${court(racine, f)} → ${i}`));
 }
+
+/** Partie téléphone du compte : elle se suffit à elle-même. */
+const COMPTE = ['src/community/codeCommunaute.ts', 'src/community/compteTelephone.ts', 'src/community/compteTextes.ts'];
+
+export function ecartsCompte(racine: string): string[] {
+  return COMPTE.filter((f) => existsSync(join(racine, f))).flatMap((f) =>
+    imports(join(racine, f))
+      .map((i) => (i.startsWith('.') ? court(racine, resolve(racine, dirname(f), i)) : i))
+      .filter((c) => !COMPTE.includes(c) && !c.startsWith('@noble/hashes/'))
+      .map((c) => `${f} → ${c}`));
+}

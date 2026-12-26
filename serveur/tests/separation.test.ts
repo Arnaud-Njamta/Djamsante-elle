@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
-import { ecartsApplication, ecartsServeur } from './separation.ts';
+import { ecartsApplication, ecartsCompte, ecartsServeur } from './separation.ts';
 
 const racine = resolve(import.meta.dirname, '../..');
 
@@ -30,4 +30,12 @@ test('séparation : le contrôle détecte vraiment les écarts', async () => {
   assert.match(s, /b\.ts → src\/data\/repository\.ts/);
   assert.match(s, /inconnu/);
   assert.equal(ecartsApplication(r).length, 1);
+});
+
+test('séparation : le compte communautaire n’atteint ni la santé, ni le journal intime, ni la phrase de 12 mots', async () => {
+  assert.deepEqual(ecartsCompte(racine), []);
+  const r = await mkdtemp(join(tmpdir(), 'djam-sep-'));
+  await mkdir(join(r, 'src/community'), { recursive: true });
+  await writeFile(join(r, 'src/community/compteTelephone.ts'), "import '../security/recovery.ts';\nimport { sha256 } from '@noble/hashes/sha2.js';");
+  assert.deepEqual(ecartsCompte(r), ['src/community/compteTelephone.ts → src/security/recovery.ts']);
 });
