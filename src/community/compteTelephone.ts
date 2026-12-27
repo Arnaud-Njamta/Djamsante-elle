@@ -1,11 +1,11 @@
 // Partie téléphone du compte communautaire (fonctionnement : serveur/COMPTES.md).
-// Aucun écran ne l'utilise encore : la liaison avec l'application est l'étape 5 du lot 2A.
+// Les écrans sont dans src/app/compte et src/ui/EspaceEnLigne.tsx.
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js';
 import { afficherCode, codeCourt, creerCode, deriver, groupesAVerifier, lireCode, lireCodeCourt, verifierGroupes, type Alea } from './codeCommunaute.ts';
 import { VERSION_CONSEQUENCES } from './compteTextes.ts';
 
-/** À ajouter à SECRET_KEYS quand un écran utilisera ce fichier : un test l'exige. */
+/** Aussi dans SECRET_KEYS, pour que « effacer ce téléphone » les supprime : un test l'exige. */
 export const CLES_COMPTE = { active: 'dsf.communaute.session.v1', attente: 'dsf.communaute.attente.v1' } as const;
 
 export type Coffre = { get(cle: string): Promise<string | null>; set(cle: string, valeur: string): Promise<void>; delete(cle: string): Promise<void> };
@@ -23,6 +23,8 @@ export type Categorie = { id: string; emoji: string; couleur: string; pro: boole
 type Evenement = { type: string; le: string };
 /** `droits` : true, ou la raison du refus. Sert à l'affichage ; le serveur vérifie de toute façon. */
 export type MonCompte = { etat: EtatCompte; statut: 'actif' | 'suspendu'; espace: 'adulte' | 'ado' | null; droits: Record<string, true | string>; profil: ProfilEnLigne | null; evenements: Evenement[] };
+/** `ferme` : ce téléphone n'est plus relié (compte récupéré ailleurs, connexion fermée ou compte supprimé). */
+export type Ouverture = { etat: 'aucun' } | { etat: 'ferme' } | { etat: 'ouvert'; compte: MonCompte };
 export type ExportCommunaute = { format: string; compte: object; acces: object | null; profil: ProfilEnLigne | null; favoris: string[]; telephones: object[]; code: object | null; historique: Evenement[] };
 
 export class ErreurCompte extends Error {
@@ -133,6 +135,17 @@ export class CompteTelephone {
     const { secret } = await this.presenter('/v1/recuperation/code', { identifiant, preuve });
     await this.activer(secret);
     return this.renouveler();
+  }
+
+  /** État du compte sur ce téléphone. Reprend aussi une demande que le serveur avait acceptée avant une coupure. */
+  async ouvrir(): Promise<Ouverture> {
+    if (!(await this.d.coffre.get(CLES_COMPTE.active)) && !(await this.ajoutAccepte())) return { etat: 'aucun' };
+    try {
+      return { etat: 'ouvert', compte: await this.moi() };
+    } catch (e) {
+      if (e instanceof ErreurCompte && e.motif === 'connexion_requise') return { etat: 'ferme' };
+      throw e;
+    }
   }
 
   moi() {

@@ -31,6 +31,9 @@ export const SECRET_KEYS = {
   discret: 'dsf.pref.discret',
   accueil: 'dsf.pref.accueil',
   communaute: 'dsf.pref.communaute',
+  // Compte communautaire en ligne : sans lien avec les clés de santé.
+  compteActif: 'dsf.communaute.session.v1',
+  compteAttente: 'dsf.communaute.attente.v1',
 } as const;
 
 export const ALL_SECRET_KEYS: readonly string[] = Object.values(SECRET_KEYS);

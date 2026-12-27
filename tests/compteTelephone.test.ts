@@ -1,8 +1,6 @@
 // Partie téléphone du compte communautaire, sans serveur.
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { CLES_COMPTE, CompteTelephone, ErreurCompte, type Envoi } from '../src/community/compteTelephone.ts';
 import { TEXTES_COMPTE, VERSION_CONSEQUENCES } from '../src/community/compteTextes.ts';
@@ -53,19 +51,12 @@ test('téléphone : une récupération refusée garde la connexion actuelle', as
 
 test('téléphone : oublier efface tout le compte du coffre, sans toucher aux clés de santé', async () => {
   const { t, coffre } = monter(() => ({ statut: 201, corps: {} }));
-  for (const k of ALL_SECRET_KEYS) await coffre.set(k, 'santé');
+  const autres = ALL_SECRET_KEYS.filter((k) => !(Object.values(CLES_COMPTE) as string[]).includes(k));
+  for (const k of autres) await coffre.set(k, 'santé');
   await t.creer('0'.repeat(20));
   await t.oublier();
-  assert.deepEqual([...coffre.data.keys()], [...ALL_SECRET_KEYS]);
+  assert.deepEqual([...coffre.data.keys()], autres);
   assert.ok([...coffre.data.values()].every((v) => v === 'santé'));
-});
-
-test('téléphone : « tout effacer » devra connaître ces clés dès qu’un écran utilisera le compte', () => {
-  const src = resolve(import.meta.dirname, '../src');
-  const utilise = readdirSync(src, { recursive: true, encoding: 'utf8' })
-    .filter((f) => /\.tsx?$/.test(f) && !/compteTelephone\.ts$/.test(f))
-    .some((f) => /from '[^']*compteTelephone/.test(readFileSync(join(src, f), 'utf8')));
-  if (utilise) for (const k of Object.values(CLES_COMPTE)) assert.ok(ALL_SECRET_KEYS.includes(k), k);
 });
 
 test('textes : conséquences claires et complètes, en français et en anglais', () => {

@@ -34,7 +34,7 @@ export function ecartsApplication(racine: string): string[] {
 }
 
 /** Partie téléphone du compte : elle se suffit à elle-même. */
-const COMPTE = ['src/community/codeCommunaute.ts', 'src/community/compteTelephone.ts', 'src/community/compteTextes.ts'];
+const COMPTE = ['src/community/codeCommunaute.ts', 'src/community/compteTelephone.ts', 'src/community/compteTextes.ts', 'src/community/adresseServeur.ts', 'src/community/envoiHttp.ts'];
 
 export function ecartsCompte(racine: string): string[] {
   return COMPTE.filter((f) => existsSync(join(racine, f))).flatMap((f) =>
