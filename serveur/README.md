@@ -1,6 +1,6 @@
 # Serveur de la communauté (essais locaux)
 
-Lot 2A, étapes 1 et 2 : socle, comptes **fictifs**, connexion et récupération. Aucune publication, aucune donnée de santé.
+Lot 2A, étapes 1 à 4 : socle, comptes **fictifs**, connexion, récupération, profil, catégories et favoris. Aucune publication, aucune donnée de santé.
 Le fonctionnement exact des comptes est dans [COMPTES.md](COMPTES.md).
 
 **Données fictives seulement.** Il refuse de démarrer dans un autre mode que `local`.
@@ -30,8 +30,8 @@ cd serveur
 npm run essayer
 ```
 
-Trois téléphones fictifs créent un compte, ajoutent un appareil, perdent tout, puis récupèrent le compte.
-`npm run inviter` crée une invitation d'essai. Aucun écran de l'application n'utilise encore ces comptes.
+Trois téléphones fictifs créent un compte, ajoutent un appareil, perdent tout, récupèrent le compte, puis le suppriment.
+`npm run inviter -- adulte` crée une invitation d'essai. Sans `adulte` ni `ado`, le compte n'aura aucun accès. Aucun écran de l'application n'utilise encore ces comptes.
 
 ## Essayer depuis l'iPad
 

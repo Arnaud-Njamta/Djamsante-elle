@@ -29,7 +29,7 @@ try {
   const t = TEXTES_COMPTE.fr;
   const a = telephone(), b = telephone(), c = telephone();
   console.log('1. Création sur le téléphone A (compte fictif)');
-  const code1 = await a.creer(await creerInvitation(lireReglagesMigration(process.env).base));
+  const code1 = await a.creer(await creerInvitation(lireReglagesMigration(process.env).base, 'adulte'));
   console.log(`\n   ${t.titre}\n   ${t.role}\n${t.consequences.map((x) => `   • ${x}`).join('\n')}\n\n   Code : ${code1.code}\n   Groupes à retaper : ${code1.groupes.map((g) => g + 1).join(' et ')}\n`);
   console.log(`   ✓ Compte : ${await confirmer(a, code1)}`);
 
@@ -47,6 +47,20 @@ try {
   await refuse('Ancien téléphone B', () => b.moi());
   console.log(`   Nouveau code : ${code2.code}\n   ✓ Compte : ${await confirmer(c, code2)}`);
   await refuse('Ancien code', () => telephone().recuperer(code1.code));
+  console.log('4. Profil, catégories, favoris, export et suppression');
+  const profil = { public: true, pseudonyme: 'Lune', nomAffiche: null, avatar: '🌙', couleur: '#5034A3', bio: null };
+  console.log(`   ✓ Profil : ${(await c.changerProfil(profil)).pseudonyme}`);
+  await refuse('Numéro de téléphone dans la bio', () => c.changerProfil({ ...profil, bio: 'Appelle le 677 12 34 56 78' }));
+  console.log(`   Catégories : ${(await c.categories()).map((x) => x.titre.fr).join(', ')}`);
+  console.log(`   ✓ Favoris : ${(await c.choisirFavoris(['bien_etre'])).join(', ')}`);
+  console.log(`   ✓ Export : ${Object.keys(await c.exporter()).join(', ')}`);
+  await c.supprimerCompte();
+  await refuse('Compte supprimé', () => c.moi());
+  await refuse('Récupération du compte supprimé', () => telephone().recuperer(code2.code));
+  const ado = telephone();
+  await confirmer(ado, await ado.creer(await creerInvitation(lireReglagesMigration(process.env).base, 'ado')));
+  await refuse('Catégories dans l’espace 13-17 ans', () => ado.categories());
+  await ado.supprimerCompte();
   console.log('Tout s’est passé comme prévu.');
 } catch (e) {
   console.error(e instanceof ErreurCompte && e.motif === 'hors_ligne' ? 'Serveur injoignable. Lance « npm run demarrer » dans un autre terminal.' : e instanceof ErreurCompte ? `Refus inattendu : ${e.motif}` : (e as Error).message);

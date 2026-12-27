@@ -1,4 +1,4 @@
-# Comptes communautaires : fonctionnement exact (lot 2A, étape 2)
+# Comptes communautaires : fonctionnement exact (lot 2A, étapes 2 à 4)
 
 Comptes fictifs seulement. La base refuse tout compte qui ne porte pas la marque « fictif ».
 
@@ -49,6 +49,35 @@ L'adresse n'est gardée qu'en mémoire, sous une forme brouillée. Un redémarra
 la vraie protection reste la taille du code, impossible à deviner.
 Le compte lui-même n'est jamais bloqué, sinon un tiers pourrait enfermer l'utilisatrice dehors.
 
+## Droits
+
+Une seule fonction décide (`src/droits/droits.ts`). Tout ce qui n'y est pas permis est refusé.
+
+| Action | Sans accès | Adulte fictif | 13-17 ans fictif | Suspendu |
+|---|---|---|---|---|
+| Voir, exporter, supprimer son compte ; fermer ses téléphones ; retirer son profil | Oui | Oui | Oui | Oui |
+| Modifier son profil | Non | Oui | Oui | Non |
+| Afficher un nom choisi | Non | Oui | Non | Non |
+| Lire les catégories, choisir des favoris | Non | Oui | Non, espace fermé | Non |
+
+- L'accès vient seulement du serveur. La seule méthode est `fictive`, donnée par `npm run inviter -- adulte`. La base refuse toute autre méthode.
+- Ce n'est **pas** une preuve d'âge : la vraie règle reste à décider.
+- Un rôle de l'équipe n'a aucun droit sur le compte d'une personne. Les comptes de l'équipe viendront avec le noyau de modération.
+
+## Profil et favoris
+
+- Pseudonyme de 2 à 24 caractères, avatar, couleur, bio et nom affiché facultatifs.
+- Numéros, liens, contacts, insultes et noms imitant l'équipe sont refusés dans chaque texte. Ce filtre se trompe parfois.
+- Deux personnes peuvent avoir le même pseudonyme. À décider avant l'affichage aux autres (lot 2B).
+- Les favoris sont facultatifs et visibles de la personne seule. Un favori comme « Contraception » reste une information sensible : le serveur la connaît.
+
+## Export et suppression
+
+- L'export contient tout ce que le serveur garde sur la personne, sauf les empreintes techniques.
+- La suppression est immédiate et définitive : profil, favoris, téléphones, code et historique partent ensemble. L'invitation reste utilisée.
+- Le serveur ne peut supprimer qu'un compte dont il présente une connexion ouverte.
+- Il n'existe pas encore de sauvegarde. Avant un hébergement, il faudra un journal des suppressions à rejouer après une restauration.
+
 ## Santé
 
 Le code ne contient aucune clé de santé et n'en dérive aucune. Il est refusé là où la phrase de 12 mots est attendue, et l'inverse.
@@ -63,6 +92,6 @@ Le compte de base du serveur ne peut modifier ni une empreinte de connexion ni c
 
 - **Base ou serveur entièrement contrôlés :** cette personne peut falsifier une connexion. Avant un hébergement, il faudra séparer les accès, exiger deux personnes et garder une trace extérieure.
 - **Code volé :** la personne qui le possède peut prendre le compte. Il faut le renouveler au moindre doute.
-- **Téléphone ouvert laissé à un proche :** il peut ajouter un téléphone ou refaire le code. L'écran devra redemander le code de l'application (étape 5). Ces actions apparaissent dans l'historique du compte.
+- **Téléphone ouvert laissé à un proche :** il peut ajouter un téléphone ou refaire le code. L'écran devra redemander le code de l'application (étape 5). Ces actions apparaissent dans l'historique du compte. Il peut aussi supprimer le compte : même protection à prévoir.
 - **Wi-Fi d'essai :** la liaison locale n'est pas chiffrée. Données fictives seulement.
-- **À décider :** fermeture après inactivité, durée de l'historique, e-mail facultatif. Rien n'est appliqué pour l'instant.
+- **À décider :** règle d'âge, droits exacts d'un compte suspendu, fermeture après inactivité, durée de l'historique, e-mail facultatif. Rien n'est appliqué pour l'instant.
