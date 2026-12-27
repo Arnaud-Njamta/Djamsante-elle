@@ -58,8 +58,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { fetch-depth: 0, persist-credentials: false }
       # Le lot 2A ne touche ni au calcul du cycle, ni à la base de santé, ni aux clés et à la phrase de 12 mots
-      # (comparaison avec la fin du lot 1). L'étape 5 devra ajouter deux clés à secretStore.ts : à examiner alors.
-      - run: git diff --exit-code 368ab33e0e95f86b9d89f878b3eac7e405e9234d HEAD -- src/domain src/data src/security
+      # (comparaison avec la fin du lot 1).
+      - run: git diff --exit-code 368ab33e0e95f86b9d89f878b3eac7e405e9234d HEAD -- src/domain src/data src/security ':!src/security/secretStore.ts'
+      # Seule exception : les deux clés du compte en ligne, que « effacer ce téléphone » doit supprimer.
+      - run: |
+          diff <(git diff -U0 368ab33e0e95f86b9d89f878b3eac7e405e9234d HEAD -- src/security/secretStore.ts | grep -E '^[-+] ') - <<'FIN'
+          +  // Compte communautaire en ligne : sans lien avec les clés de santé.
+          +  compteActif: 'dsf.communaute.session.v1',
+          +  compteAttente: 'dsf.communaute.attente.v1',
+          FIN
 
   dependances:
     name: Failles connues (information)

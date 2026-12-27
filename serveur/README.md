@@ -1,6 +1,6 @@
 # Serveur de la communauté (essais locaux)
 
-Lot 2A, étapes 1 à 4 : socle, comptes **fictifs**, connexion, récupération, profil, catégories et favoris. Aucune publication, aucune donnée de santé.
+Lot 2A, étapes 1 à 5 : socle, comptes **fictifs**, connexion, récupération, profil, catégories, favoris et écrans de l'application. Aucune publication, aucune donnée de santé.
 Le fonctionnement exact des comptes est dans [COMPTES.md](COMPTES.md).
 
 **Données fictives seulement.** Il refuse de démarrer dans un autre mode que `local`.
@@ -31,14 +31,25 @@ npm run essayer
 ```
 
 Trois téléphones fictifs créent un compte, ajoutent un appareil, perdent tout, récupèrent le compte, puis le suppriment.
-`npm run inviter -- adulte` crée une invitation d'essai. Sans `adulte` ni `ado`, le compte n'aura aucun accès. Aucun écran de l'application n'utilise encore ces comptes.
+`npm run inviter -- adulte` crée une invitation d'essai. Sans `adulte` ni `ado`, le compte n'aura aucun accès.
 
 ## Essayer depuis l'iPad
 
 1. Mets l'iPad et le PC sur le même Wi-Fi, chez toi (pas un Wi-Fi public).
 2. Lance `npm run demarrer:wifi`.
 3. Si Windows demande une autorisation pour Node.js, accepte **réseau privé** seulement.
-4. Ouvre dans Safari une des adresses affichées par le terminal.
+4. Ouvre dans Safari une des adresses affichées par le terminal. La page doit afficher `"etat":"pret"`.
+5. À la racine du projet (pas dans `serveur`), crée un fichier `.env.local` avec cette adresse, sans `/v1/etat` :
+
+   ```
+   EXPO_PUBLIC_COMMUNAUTE_URL=http://192.168.1.20:4100
+   ```
+
+6. Dans un autre terminal, à la racine : `npx expo start -c`, puis ouvre l'application dans Expo Go.
+7. Dans `serveur`, lance `npm run inviter -- adulte`. Dans l'application : Communauté, « Créer un compte ».
+
+Pour retrouver la démonstration, supprime cette ligne et relance `npx expo start -c`.
+L'application refuse toute adresse d'Internet, et une version publiée ignore ce réglage.
 
 Cette liaison n'est pas chiffrée. Arrête le serveur après l'essai.
 
@@ -54,6 +65,7 @@ Sans Docker : `npm run test:sans-base`.
 | Lance d'abord « npm run migrer » | `npm run migrer`, après chaque mise à jour |
 | Base injoignable | Ouvre Docker Desktop, puis `npm run base` et `npm run migrer` |
 | Mot de passe refusé par la base | `npm run base:effacer` (efface la base locale), puis `npm run base` |
+| L'application dit que le serveur ne répond pas | Vérifie l'étape 4 dans Safari. L'adresse du PC peut changer : relis celle du terminal |
 | Port déjà utilisé | Ferme l'autre terminal, ou change `DJAM_PORT` dans `.env.local` |
 
 ## Règles du dossier

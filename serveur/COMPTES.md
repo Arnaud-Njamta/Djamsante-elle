@@ -1,4 +1,4 @@
-# Comptes communautaires : fonctionnement exact (lot 2A, étapes 2 à 4)
+# Comptes communautaires : fonctionnement exact (lot 2A, étapes 2 à 5)
 
 Comptes fictifs seulement. La base refuse tout compte qui ne porte pas la marque « fictif ».
 
@@ -49,6 +49,19 @@ L'adresse n'est gardée qu'en mémoire, sous une forme brouillée. Un redémarra
 la vraie protection reste la taille du code, impossible à deviner.
 Le compte lui-même n'est jamais bloqué, sinon un tiers pourrait enfermer l'utilisatrice dehors.
 
+## Dans l'application
+
+| Bouton | Efface | Garde |
+|---|---|---|
+| Effacer ce téléphone | Suivi, journal, code de l'application et connexion de ce téléphone | Le compte en ligne, à retrouver avec le code de récupération |
+| Supprimer mon compte en ligne | Le compte et tout ce que le serveur garde | Tout ce qui est sur le téléphone |
+
+- Le code de l'application est redemandé avant de supprimer le compte, d'ajouter un téléphone ou de changer le code de récupération.
+- Sans adresse de serveur, l'application garde sa démonstration et n'envoie rien. Avec une adresse, les écrans remplis de messages inventés sont fermés.
+- L'ancien profil de la démonstration est seulement proposé. Il part après « Enregistrer », jamais avant.
+- L'année de naissance n'est jamais envoyée : l'espace vient du serveur.
+- Un code affiché n'est jamais enregistré. Si l'application se verrouille avant la fin, il faut en demander un autre.
+
 ## Droits
 
 Une seule fonction décide (`src/droits/droits.ts`). Tout ce qui n'y est pas permis est refusé.
@@ -92,6 +105,7 @@ Le compte de base du serveur ne peut modifier ni une empreinte de connexion ni c
 
 - **Base ou serveur entièrement contrôlés :** cette personne peut falsifier une connexion. Avant un hébergement, il faudra séparer les accès, exiger deux personnes et garder une trace extérieure.
 - **Code volé :** la personne qui le possède peut prendre le compte. Il faut le renouveler au moindre doute.
-- **Téléphone ouvert laissé à un proche :** il peut ajouter un téléphone ou refaire le code. L'écran devra redemander le code de l'application (étape 5). Ces actions apparaissent dans l'historique du compte. Il peut aussi supprimer le compte : même protection à prévoir.
+- **Téléphone ouvert laissé à un proche :** il ne peut ni ajouter un téléphone, ni changer le code, ni supprimer le compte sans le code de l'application. Il peut encore lire et modifier le profil et les favoris, exporter, ou déconnecter un autre téléphone. Cette protection est dans l'application, pas sur le serveur.
+- **Téléphone effacé :** la connexion disparaît du téléphone, mais reste dans la liste « Mes téléphones » jusqu'à ce qu'on la ferme. Personne ne peut s'en servir.
 - **Wi-Fi d'essai :** la liaison locale n'est pas chiffrée. Données fictives seulement.
 - **À décider :** règle d'âge, droits exacts d'un compte suspendu, fermeture après inactivité, durée de l'historique, e-mail facultatif. Rien n'est appliqué pour l'instant.
