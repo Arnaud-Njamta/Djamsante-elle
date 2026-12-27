@@ -9,7 +9,7 @@ import { VERSION_CONSEQUENCES } from './compteTextes.ts';
 export const CLES_COMPTE = { active: 'dsf.communaute.session.v1', attente: 'dsf.communaute.attente.v1' } as const;
 
 export type Coffre = { get(cle: string): Promise<string | null>; set(cle: string, valeur: string): Promise<void>; delete(cle: string): Promise<void> };
-export type Envoi = { methode: 'GET' | 'POST' | 'DELETE'; chemin: string; corps?: object; secret?: string };
+export type Envoi = { methode: 'GET' | 'POST' | 'PUT' | 'DELETE'; chemin: string; corps?: object; secret?: string };
 export type Reponse = { statut: number; corps: unknown; attendre: number };
 export type Envoyer = (d: Envoi) => Promise<Reponse>;
 export type EtatCompte = 'code_a_confirmer' | 'actif';
@@ -17,12 +17,25 @@ export type CodeAPresenter = { code: string; groupes: readonly [number, number] 
 export type VueAjout = { etat: 'attente' } | { etat: 'demande'; controle: string; appareil: string };
 export type Telephone = { id: string; appareil: string; origine: string; vueLe: string; actuelle: boolean };
 
+export type ProfilEnLigne = { public: boolean; pseudonyme: string; nomAffiche: string | null; avatar: string; couleur: string; bio: string | null };
+type Bilingue = { fr: string; en: string };
+export type Categorie = { id: string; emoji: string; couleur: string; pro: boolean; titre: Bilingue; description: Bilingue; sousThemes: { id: string; titre: Bilingue }[] };
+type Evenement = { type: string; le: string };
+/** `droits` : true, ou la raison du refus. Sert à l'affichage ; le serveur vérifie de toute façon. */
+export type MonCompte = { etat: EtatCompte; statut: 'actif' | 'suspendu'; espace: 'adulte' | 'ado' | null; droits: Record<string, true | string>; profil: ProfilEnLigne | null; evenements: Evenement[] };
+export type ExportCommunaute = { format: string; compte: object; acces: object | null; profil: ProfilEnLigne | null; favoris: string[]; telephones: object[]; code: object | null; historique: Evenement[] };
+
 export class ErreurCompte extends Error {
   readonly motif: string;
   /** Secondes à attendre après trop d'essais. */
   readonly attendre: number;
-  constructor(motif: string, attendre = 0) {
+  /** Texte refusé : quel champ, et pourquoi. */
+  readonly champ?: string;
+  readonly raison?: string;
+  constructor(motif: string, attendre = 0, details: { champ?: string; raison?: string } = {}) {
     super(motif);
+    this.champ = details.champ;
+    this.raison = details.raison;
     this.motif = motif;
     this.attendre = attendre;
   }
@@ -42,7 +55,8 @@ export class CompteTelephone {
       throw new ErreurCompte('hors_ligne');
     });
     if (r.statut >= 200 && r.statut < 300) return r.corps as T;
-    throw new ErreurCompte((r.corps as { erreur?: string } | null)?.erreur ?? 'interne', r.attendre);
+    const refus = (r.corps ?? {}) as { erreur?: string; champ?: string; raison?: string };
+    throw new ErreurCompte(refus.erreur ?? 'interne', r.attendre, refus);
   }
 
   private async connecte<T>(methode: Envoi['methode'], chemin: string, corps?: object): Promise<T> {
@@ -122,7 +136,7 @@ export class CompteTelephone {
   }
 
   moi() {
-    return this.connecte<{ etat: EtatCompte; evenements: { type: string; le: string }[] }>('GET', '/v1/moi');
+    return this.connecte<MonCompte>('GET', '/v1/moi');
   }
 
   // Ancien téléphone. L'écran doit d'abord redemander le code de l'application.
@@ -168,6 +182,33 @@ export class CompteTelephone {
   }
   fermerAutres() {
     return this.connecte<void>('DELETE', '/v1/moi/sessions');
+  }
+
+  /** Champs recopiés un par un : rien d'autre ne peut partir, même si l'objet reçu en contient plus. */
+  changerProfil(p: ProfilEnLigne) {
+    const { public: visible, pseudonyme, nomAffiche, avatar, couleur, bio } = p;
+    return this.connecte<ProfilEnLigne>('PUT', '/v1/moi/profil', { public: visible, pseudonyme, nomAffiche, avatar, couleur, bio });
+  }
+  retirerProfil() {
+    return this.connecte<void>('DELETE', '/v1/moi/profil');
+  }
+  categories() {
+    return this.connecte<Categorie[]>('GET', '/v1/categories');
+  }
+  favoris() {
+    return this.connecte<string[]>('GET', '/v1/moi/favoris');
+  }
+  choisirFavoris(favoris: string[]) {
+    return this.connecte<string[]>('PUT', '/v1/moi/favoris', { favoris });
+  }
+  exporter() {
+    return this.connecte<ExportCommunaute>('GET', '/v1/moi/export');
+  }
+
+  /** Supprime le compte EN LIGNE, définitivement, puis l'efface d'ici. Si l'envoi échoue, rien n'est effacé. */
+  async supprimerCompte(): Promise<void> {
+    await this.connecte<void>('DELETE', '/v1/moi', { confirmation: 'supprimer' });
+    await this.oublier();
   }
 
   /** Efface le compte de CE téléphone. Le compte en ligne existe toujours. */
