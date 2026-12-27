@@ -21,7 +21,7 @@ before(async () => { await nouvelleBase(nom); });
 after(async () => { for (const b of creees) await executer(admin, `DROP DATABASE ${b} WITH (FORCE)`); });
 
 test('migration : base vide, puis second passage sans effet', async () => {
-  assert.deepEqual(await migrer(vers(nom), MOT, DOSSIER_SQL), ['001_acces.sql', '002_comptes.sql']);
+  assert.deepEqual(await migrer(vers(nom), MOT, DOSSIER_SQL), ['001_acces.sql', '002_comptes.sql', '003_profils.sql']);
   assert.deepEqual(await migrer(vers(nom), MOT, DOSSIER_SQL), []);
 });
 

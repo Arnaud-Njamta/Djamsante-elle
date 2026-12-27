@@ -5,10 +5,12 @@ import type pg from 'pg';
 import { empreinteTexte } from './invitations.ts';
 
 export class Refus extends Error {
-  readonly statut: 401 | 403 | 404 | 409;
+  readonly statut: 400 | 401 | 403 | 404 | 409 | 422;
   readonly motif: string;
-  constructor(statut: Refus['statut'], motif: string) {
+  readonly details: { champ?: string; raison?: string };
+  constructor(statut: Refus['statut'], motif: string, details: Refus['details'] = {}) {
     super(motif);
+    this.details = details;
     this.statut = statut;
     this.motif = motif;
   }
@@ -18,7 +20,7 @@ export type Etat = 'code_a_confirmer' | 'actif';
 export type Appareil = 'telephone' | 'tablette';
 export type CodePropose = { identifiant: string; verificateur: string };
 type Evenement = 'compte_cree' | 'code_confirme' | 'code_renouvele' | 'compte_recupere' | 'telephone_ajoute' | 'telephone_ferme' | 'autres_telephones_fermes';
-type Moi = { compte: string; session: string };
+export type Moi = { compte: string; session: string };
 
 const octets = (hex: string) => Buffer.from(hex, 'hex');
 const sha256 = (b: Buffer) => createHash('sha256').update(b).digest();
@@ -57,7 +59,7 @@ export class Comptes {
     await c.query('INSERT INTO communaute.evenement (compte_id, type) VALUES ($1, $2)', [compte, type]);
   }
 
-  private async etat(c: pg.PoolClient, compte: string): Promise<Etat> {
+  async etat(c: pg.PoolClient, compte: string): Promise<Etat> {
     const r = await c.query("SELECT 1 FROM communaute.code_recuperation WHERE compte_id = $1 AND etat = 'actif' AND utilise_le IS NULL", [compte]);
     return r.rowCount ? 'actif' : 'code_a_confirmer';
   }
@@ -72,7 +74,7 @@ export class Comptes {
   }
 
   /** Vérifie la connexion, puis la revérifie une fois le compte réservé : une fermeture simultanée l'emporte toujours. */
-  private avecSession<T>(secret: string, fn: (c: pg.PoolClient, moi: Moi) => Promise<T>): Promise<T> {
+  avecSession<T>(secret: string, fn: (c: pg.PoolClient, moi: Moi) => Promise<T>): Promise<T> {
     const empreinte = sha256(octets(secret));
     const lire = 'SELECT id, compte_id FROM communaute.session WHERE empreinte = $1';
     return this.transaction(async (c) => {
@@ -90,7 +92,7 @@ export class Comptes {
     const invitation = empreinteTexte(d.invitation);
     return this.transaction<Etat>(async (c) => {
       await this.verrou(c, invitation.toString('hex'));
-      const i = (await c.query<{ utilisee: boolean; utilisee_par: string | null }>('SELECT utilisee, utilisee_par FROM communaute.invitation WHERE empreinte = $1', [invitation])).rows[0];
+      const i = (await c.query<{ utilisee: boolean; utilisee_par: string | null; acces_fictif: 'adulte' | 'ado' | null }>('SELECT utilisee, utilisee_par, acces_fictif FROM communaute.invitation WHERE empreinte = $1', [invitation])).rows[0];
       if (!i) throw new Refus(403, 'refus');
       if (i.utilisee) {
         // Même téléphone, réponse perdue : la création continue, tant que le code n'est pas confirmé.
@@ -105,17 +107,16 @@ export class Comptes {
       const compte = (await c.query<{ id: string }>('INSERT INTO communaute.compte DEFAULT VALUES RETURNING id')).rows[0]!.id;
       await c.query('UPDATE communaute.invitation SET utilisee = true, utilisee_par = $2 WHERE empreinte = $1', [invitation, compte]);
       await c.query("INSERT INTO communaute.session (compte_id, empreinte, origine, appareil) VALUES ($1, $2, 'creation', $3)", [compte, octets(d.session), d.appareil]);
+      if (i.acces_fictif) await c.query("INSERT INTO communaute.attestation_age (compte_id, espace, methode) VALUES ($1, $2, 'fictive')", [compte, i.acces_fictif]);
       await this.proposerCode(c, compte, d.code);
       await this.noter(c, compte, 'compte_cree');
       return 'code_a_confirmer';
     });
   }
 
-  moi(secret: string) {
-    return this.avecSession(secret, async (c, moi) => ({
-      etat: await this.etat(c, moi.compte),
-      evenements: (await c.query<{ type: Evenement; le: string }>("SELECT type, to_char(le, 'YYYY-MM-DD') AS le FROM communaute.evenement WHERE compte_id = $1 ORDER BY id DESC LIMIT 50", [moi.compte])).rows,
-    }));
+  async evenements(c: pg.PoolClient, compte: string, choix: 'recents' | 'tous') {
+    const ordre = choix === 'recents' ? 'DESC LIMIT 50' : 'ASC';
+    return (await c.query<{ type: Evenement; le: string }>(`SELECT type, to_char(le, 'YYYY-MM-DD') AS le FROM communaute.evenement WHERE compte_id = $1 ORDER BY id ${ordre}`, [compte])).rows;
   }
 
   /** L'ancien code reste valable jusqu'à la confirmation du nouveau. */

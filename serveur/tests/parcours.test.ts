@@ -133,3 +133,41 @@ test('parcours : trop d’essais, l’attente est transmise à l’écran', asyn
   for (let i = 0; i < 5; i++) await assert.rejects(x.t.creer('A'.repeat(20)), motif('refus'));
   await assert.rejects(x.t.creer('A'.repeat(20)), (e) => e instanceof ErreurCompte && e.motif === 'trop_essais' && e.attendre === 60);
 });
+
+test('parcours : profil, favoris, export, puis suppression du compte en ligne et du secret', async () => {
+  const x = telephone();
+  await x.t.confirmerCode(groupes(await x.t.creer(await creerInvitation(vers(nom), 'adulte'))), true);
+  assert.equal((await x.t.moi()).droits.modifier_profil, true);
+  const p = { public: true, pseudonyme: 'Lune', nomAffiche: null, avatar: '🌸', couleur: '#5034A3', bio: null };
+  assert.deepEqual(await x.t.changerProfil({ ...p, annee_naissance: 2001, prenom: 'secret-sante' } as never), p);
+  assert.equal(envois.some((e) => /annee_naissance|secret-sante/.test(e)), false);
+  await assert.rejects(x.t.changerProfil({ ...p, bio: 'appelle le 677123456789' }), (e) => e instanceof ErreurCompte && e.motif === 'texte_refuse' && e.champ === 'bio' && e.raison === 'numero');
+  assert.equal((await x.t.categories()).length, 7);
+  assert.deepEqual(await x.t.choisirFavoris(['douleurs']), ['douleurs']);
+  assert.deepEqual(await x.t.favoris(), ['douleurs']);
+  assert.equal((await x.t.exporter()).profil?.pseudonyme, 'Lune');
+  await x.t.supprimerCompte();
+  assert.equal(x.coffre.size, 0);
+});
+
+test('parcours : hors ligne, la suppression échoue franchement et garde la connexion', async () => {
+  let couper = false;
+  const x = telephone(async (d) => { if (couper) throw new Error('coupure'); return envoyer(d); });
+  await x.t.creer(await creerInvitation(vers(nom)));
+  couper = true;
+  await assert.rejects(x.t.supprimerCompte(), motif('hors_ligne'));
+  assert.equal(x.coffre.size, 1);
+});
+
+test('parcours : réponse perdue pendant la suppression, recommencer termine sur le téléphone', async () => {
+  let couper = false;
+  const x = telephone(async (d) => { const r = await envoyer(d); if (couper) throw new Error('coupure'); return r; });
+  await x.t.creer(await creerInvitation(vers(nom)));
+  couper = true;
+  await assert.rejects(x.t.supprimerCompte(), motif('hors_ligne'));
+  couper = false;
+  // Compte déjà supprimé, ou téléphone déjà fermé : l'écran doit pouvoir le dire sans mentir.
+  await assert.rejects(x.t.supprimerCompte(), motif('connexion_requise'));
+  await x.t.oublier();
+  assert.equal(x.coffre.size, 0);
+});

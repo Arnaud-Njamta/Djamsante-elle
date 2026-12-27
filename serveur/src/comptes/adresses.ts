@@ -2,6 +2,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type pg from 'pg';
 import type { Limites, Usage } from '../commun/limites.ts';
+import { AVATARS, COULEURS, Profils, type Profil } from './profils.ts';
 import { Comptes, Refus, type Appareil, type CodePropose } from './comptes.ts';
 
 const texte = (pattern: string) => ({ type: 'string', pattern });
@@ -13,6 +14,13 @@ const objet = (properties: Record<string, object>) => ({ type: 'object', additio
 const CODE = objet({ identifiant: HEX16, verificateur: HEX32 });
 const ID = objet({ id: texte('^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$') });
 
+const libre = { type: 'string', maxLength: 400 }; // longueur exacte vérifiée après nettoyage
+const PROFIL = objet({
+  public: { type: 'boolean' }, pseudonyme: libre, nomAffiche: { ...libre, type: ['string', 'null'] }, bio: { ...libre, type: ['string', 'null'] },
+  avatar: { type: 'string', enum: AVATARS }, couleur: { type: 'string', enum: COULEURS },
+});
+const FAVORIS = objet({ favoris: { type: 'array', maxItems: 50, uniqueItems: true, items: texte('^[a-z_]{2,40}$') } });
+
 function secretDe(q: FastifyRequest): string {
   const m = /^Bearer ([0-9a-f]{64})$/.exec(q.headers.authorization ?? '');
   if (!m?.[1]) throw new Refus(401, 'connexion_requise');
@@ -21,13 +29,14 @@ function secretDe(q: FastifyRequest): string {
 
 export function brancherComptes(app: FastifyInstance, base: pg.Pool, limites: Limites): void {
   const comptes = new Comptes(base);
+  const profils = new Profils(comptes);
 
   const repondre = async (rep: FastifyReply, statut: number, fn: () => Promise<unknown>) => {
     try {
       const r = await fn();
       return await rep.code(statut).send(r);
     } catch (e) {
-      if (e instanceof Refus) return rep.code(e.statut).send({ erreur: e.motif });
+      if (e instanceof Refus) return rep.code(e.statut).send({ erreur: e.motif, ...e.details });
       // Valeur déjà prise : jamais dire par qui.
       if ((e as { code?: string }).code === '23505') return rep.code(409).send({ erreur: 'conflit' });
       throw e;
@@ -61,7 +70,7 @@ export function brancherComptes(app: FastifyInstance, base: pg.Pool, limites: Li
     (q, rep) => freiner('appairage', q, rep, 200, async () => ({ controle: await comptes.demanderAjout(q.body) })),
   );
 
-  app.get('/v1/moi', (q, rep) => repondre(rep, 200, async () => comptes.moi(secretDe(q))));
+  app.get('/v1/moi', (q, rep) => repondre(rep, 200, async () => profils.moi(secretDe(q))));
   app.post<{ Body: CodePropose }>('/v1/moi/code', { schema: { body: CODE } }, (q, rep) => repondre(rep, 204, async () => comptes.renouveler(secretDe(q), q.body)));
   app.post<{ Body: { preuve: string; consequences: string } }>(
     '/v1/moi/code/confirmer',
@@ -79,4 +88,12 @@ export function brancherComptes(app: FastifyInstance, base: pg.Pool, limites: Li
     { schema: { params: ID, body: objet({ controle: texte('^[0-9]{6}$') }) } },
     (q, rep) => repondre(rep, 204, async () => comptes.accepterAjout(secretDe(q), q.params.id, q.body.controle)),
   );
+
+  app.delete('/v1/moi', { schema: { body: objet({ confirmation: { type: 'string', enum: ['supprimer'] } }) } }, (q, rep) => repondre(rep, 204, async () => profils.supprimer(secretDe(q))));
+  app.put<{ Body: Profil }>('/v1/moi/profil', { schema: { body: PROFIL } }, (q, rep) => repondre(rep, 200, async () => profils.changer(secretDe(q), q.body)));
+  app.delete('/v1/moi/profil', (q, rep) => repondre(rep, 204, async () => profils.retirer(secretDe(q))));
+  app.get('/v1/moi/export', (q, rep) => repondre(rep, 200, async () => profils.exporter(secretDe(q))));
+  app.get('/v1/categories', (q, rep) => repondre(rep, 200, async () => profils.categories(secretDe(q))));
+  app.get('/v1/moi/favoris', (q, rep) => repondre(rep, 200, async () => profils.favoris(secretDe(q))));
+  app.put<{ Body: { favoris: string[] } }>('/v1/moi/favoris', { schema: { body: FAVORIS } }, (q, rep) => repondre(rep, 200, async () => profils.choisirFavoris(secretDe(q), q.body.favoris)));
 }

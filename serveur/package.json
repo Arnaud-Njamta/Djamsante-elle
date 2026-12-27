@@ -14,10 +14,10 @@
     "migrer": "node --env-file=.env.local src/migrer.ts",
     "inviter": "node --env-file=.env.local src/inviter.ts",
     "essayer": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=.env.local essais/parcours.ts",
-    "demarrer": "node --env-file=.env.local src/demarrage.ts",
-    "demarrer:wifi": "node --env-file=.env.local src/demarrage.ts --wifi",
+    "demarrer": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=.env.local src/demarrage.ts",
+    "demarrer:wifi": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=.env.local src/demarrage.ts --wifi",
     "test": "node --env-file-if-exists=.env.local --test --test-concurrency=1 tests/*.test.ts",
-    "test:sans-base": "node --test tests/reglages.test.ts tests/reseau.test.ts tests/http.test.ts tests/limites.test.ts tests/separation.test.ts",
+    "test:sans-base": "node --test tests/reglages.test.ts tests/reseau.test.ts tests/http.test.ts tests/limites.test.ts tests/droits.test.ts tests/separation.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

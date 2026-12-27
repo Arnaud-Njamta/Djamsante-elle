@@ -276,10 +276,11 @@ test('équipe : aucune adresse ne permet d’ouvrir, lire ou réinitialiser un c
     for (const m of ['GET', 'POST'] as const) assert.ok([400, 404].includes((await appel(m, u, m === 'POST' ? {} : undefined, a.secret)).statut), `${m} ${u}`);
   // Liste fermée : toute nouvelle adresse doit être examinée ici.
   assert.deepEqual(routes.sort(), [
-    'DELETE /v1/moi/appairages/:id', 'DELETE /v1/moi/sessions', 'DELETE /v1/moi/sessions/:id',
-    'GET /v1/moi', 'GET /v1/moi/appairages/:id', 'GET /v1/moi/sessions',
+    'DELETE /v1/moi', 'DELETE /v1/moi/appairages/:id', 'DELETE /v1/moi/profil', 'DELETE /v1/moi/sessions', 'DELETE /v1/moi/sessions/:id',
+    'GET /v1/categories', 'GET /v1/moi', 'GET /v1/moi/appairages/:id', 'GET /v1/moi/export', 'GET /v1/moi/favoris', 'GET /v1/moi/sessions',
     'POST /v1/appairages/demander', 'POST /v1/comptes', 'POST /v1/moi/appairages', 'POST /v1/moi/appairages/:id/accepter',
     'POST /v1/moi/code', 'POST /v1/moi/code/confirmer', 'POST /v1/recuperation/code',
+    'PUT /v1/moi/favoris', 'PUT /v1/moi/profil',
   ]);
 });
 
@@ -312,5 +313,5 @@ test('secrets : rien d’utilisable dans la base ni dans le journal ; aucune col
   assert.ok(tout.includes(empreinte(a.secret)));
   assert.equal(tout.includes('127.0.0.1'), false);
   const colonnes = (await sql("SELECT column_name AS c FROM information_schema.columns WHERE table_schema = 'communaute'")).rows.map((r) => r.c as string);
-  assert.deepEqual(colonnes.filter((c) => /nom|mail|naiss|age$|phone|adresse|ip$|cycle|sante|phrase|journal/.test(c)), []);
+  assert.deepEqual(colonnes.filter((c) => /nom|mail|naiss|age$|phone|adresse|ip$|cycle|sante|phrase|journal/.test(c)), ['nom_affiche']); // choisi, facultatif, adultes seulement
 });
