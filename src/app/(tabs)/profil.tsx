@@ -5,6 +5,7 @@ import { fill } from '../../i18n/index.ts';
 import { Alert, Share, View } from 'react-native';
 import { classifyProfile, type PremieresRegles } from '../../domain/profile.ts';
 import type { Lang } from '../../i18n/index.ts';
+import { DEMONSTRATION } from '../../state/compte';
 import { useSession } from '../../state/session';
 import { Button, Card, Choice, Divider, Note, Pill, Screen, ToggleRow, TopBar, Txt } from '../../ui/components';
 import { font, radius, type ThemePref } from '../../ui/theme';
@@ -24,6 +25,8 @@ const SCENARIOS: { id: Scenario; label: string }[] = [
 function PrototypePanel() {
   const [sc, setSc] = useState<Scenario>(community.scenario);
   if (!community.demo) return null;
+  // Avec un serveur d'essai, les écrans remplis de messages inventés sont fermés : seul le design system reste.
+  if (!DEMONSTRATION) return <Button label="Design system" kind="secondary" icon="layers" onPress={() => router.push('/design-system')} />;
   return (
     <Card>
       <Pill label="Prototype · démonstration" />
@@ -96,7 +99,7 @@ export default function Profil() {
   };
 
   const wipe = () =>
-    Alert.alert(pr.effacer1, pr.effacer1Texte, [
+    Alert.alert(pr.effacer1, DEMONSTRATION ? pr.effacer1Texte : `${pr.effacer1Texte}\n\n${t.compte.effacerTelephone}`, [
       { text: t.common.annuler, style: 'cancel' },
       {
         text: t.common.continuer,
@@ -225,6 +228,7 @@ export default function Profil() {
             <Button label={pr.verrouiller} kind="secondary" icon="lock" onPress={s.lock} />
           </>
         ) : null}
+        {!DEMONSTRATION && s.unlocked ? <Button label={t.compte.supprimer.bouton} kind="danger" icon="user-x" onPress={() => router.push('/compte/supprimer')} /> : null}
         {s.hasPin || s.accueil !== 'aucun' ? <Button label={pr.effacer} kind="danger" icon="trash-2" onPress={wipe} /> : null}
         {s.unlocked && s.encrypted === false ? <Note tone="warning">{pr.nonChiffre}</Note> : null}
       </Card>

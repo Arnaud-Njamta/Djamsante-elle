@@ -6,7 +6,11 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { ActivityIndicator, Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { DEMONSTRATION } from '../state/compte';
 import { SessionProvider, useSession } from '../state/session';
+
+/** Écrans remplis de messages inventés : fermés dès que l'application parle à un vrai serveur. */
+const ECRANS_DEMONSTRATION = ['cercle/[id]', 'publication/[id]', 'signaler/[id]', 'on-en-parle', 'publier', 'publication-envoyee', 'profil-communaute', 'enregistrements', 'admin'];
 
 function Root() {
   const s = useSession();
@@ -24,6 +28,14 @@ function Root() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: s.palette.paper } }}>
         <Stack.Screen name="ressenti" options={{ presentation: 'modal' }} />
         <Stack.Screen name="aide" options={{ presentation: 'modal' }} />
+        <Stack.Protected guard={DEMONSTRATION}>
+          {ECRANS_DEMONSTRATION.map((name) => (
+            <Stack.Screen key={name} name={name} />
+          ))}
+        </Stack.Protected>
+        <Stack.Protected guard={!DEMONSTRATION}>
+          <Stack.Screen name="compte" />
+        </Stack.Protected>
       </Stack>
     </View>
   );

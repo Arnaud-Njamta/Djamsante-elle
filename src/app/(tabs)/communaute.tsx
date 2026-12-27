@@ -7,7 +7,9 @@ import { Text, View } from 'react-native';
 import { cerclesFor, community, NATURES, type Nature, type ProfilCommunaute } from '../../community/api.ts';
 import { espaceFor, type Espace } from '../../community/moderation.ts';
 import { useCommunityProfile } from '../../state/communityProfile';
+import { DEMONSTRATION } from '../../state/compte';
 import { useSession } from '../../state/session';
+import { EspaceEnLigne } from '../../ui/EspaceEnLigne';
 import { CommunityProfileForm } from '../../ui/CommunityProfileForm';
 import { Button, Card, Grid, IconButton, Note, Screen, TopBar, Txt } from '../../ui/components';
 
@@ -162,7 +164,7 @@ function Communaute() {
 export default function CommunauteTab() {
   return (
     <PrivateGate>
-      <Communaute />
+      {DEMONSTRATION ? <Communaute /> : <EspaceEnLigne />}
     </PrivateGate>
   );
 }

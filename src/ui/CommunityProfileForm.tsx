@@ -11,7 +11,7 @@ import { PressableScale } from './motion';
 import { font, radius } from './theme';
 import { Input } from './Input';
 
-export function CommunityProfileForm({ espace, initial, onSave, cta }: { espace: Espace; initial: ProfilCommunaute | null; onSave: (p: ProfilCommunaute) => Promise<void>; cta: string }) {
+export function CommunityProfileForm({ espace, initial, onSave, cta, aide }: { espace: Espace; initial: ProfilCommunaute | null; onSave: (p: ProfilCommunaute) => Promise<void>; cta: string; aide?: string }) {
   const { palette: p, t } = useSession();
   const c = t.communaute;
   const [pub, setPub] = useState(initial?.public ?? false);
@@ -26,7 +26,7 @@ export function CommunityProfileForm({ espace, initial, onSave, cta }: { espace:
 
   return (
     <View style={{ gap: 12 }}>
-      <Txt variant="muted">{c.profilAide}</Txt>
+      <Txt variant="muted">{aide ?? c.profilAide}</Txt>
       <OptionList
         value={pub ? 'public' : 'prive'}
         onChange={(v) => setPub(v === 'public')}

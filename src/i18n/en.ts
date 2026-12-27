@@ -1,5 +1,6 @@
 import type { Dict } from './fr.ts';
 import { socialEn } from './social.en.ts';
+import { compteEn } from './compte.en.ts';
 
 export const en: Dict = {
   brand: 'DjamSanté',
@@ -336,9 +337,10 @@ export const en: Dict = {
     reussi: 'You have your space back',
     reussiTexte: 'Your data is there and your new code is active. Your phrase still works: if someone may have seen it, create a new one.',
     ouvrir: 'Open my space',
-    effacer: 'I have no phrase: erase everything',
+    effacer: 'I have no phrase: erase this phone',
   },
   social: socialEn,
+  compte: compteEn,
   tabs: { accueil: 'Home', cycle: 'My cycle', communaute: 'Community', assistant: 'Assistant', apprendre: 'Magazine', profil: 'Profile' },
   accueil: {
     eyebrow: 'Your space',
@@ -544,12 +546,12 @@ export const en: Dict = {
     sauvegardeSous: 'Off by default. Not available yet.',
     donnees: 'My data',
     exporter: 'Export my data',
-    effacer: 'Erase everything',
-    effacer1: 'Erase all your data?',
+    effacer: 'Erase this phone',
+    effacer1: 'Erase this phone?',
     effacer1Texte: 'Your calendar, journal, profile and code will be deleted from this phone.',
     effacer2: 'Final confirmation',
     effacer2Texte: 'This cannot be undone. Copies already shared cannot be erased by the app.',
-    effacerOui: 'Yes, erase everything',
+    effacerOui: 'Yes, erase this phone',
     efface: 'All your data has been erased.',
     effaceIncomplet: 'Erasing is not complete. Try again or uninstall the app.',
     verrouiller: 'Lock now',

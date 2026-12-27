@@ -4,6 +4,7 @@ import { articleById, ARTICLES } from '../../content/articles';
 import { periodLength } from '../../domain/cycles.ts';
 import { diffDays } from '../../domain/dates.ts';
 import { fill, formatDayMonth } from '../../i18n/index.ts';
+import { DEMONSTRATION } from '../../state/compte';
 import { useSession } from '../../state/session';
 import { useCycle } from '../../state/useCycle';
 import { Button, Card, Grid, Hero, Note, Pill, Screen, Tile, TopBar, Txt } from '../../ui/components';
@@ -132,9 +133,15 @@ function Accueil() {
         </>
       ) : null}
 
-      {!s.discret && espace ? <QuestionTeaser espace={espace} /> : null}
+      {DEMONSTRATION && !s.discret && espace ? <QuestionTeaser espace={espace} /> : null}
 
-      {espace ? (
+      {!DEMONSTRATION ? (
+        <Card>
+          <Txt variant="h2">{so.accueil.communaute}</Txt>
+          <Txt variant="muted">{t.compte.accueil}</Txt>
+          <Button label={t.compte.accueilBouton} icon="users" onPress={() => router.push('/communaute')} />
+        </Card>
+      ) : espace ? (
         <Card style={{ backgroundColor: espace === 'ado' ? s.palette.periodSoft : s.palette.mint, borderColor: 'transparent' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             <View style={{ flex: 1, gap: 6 }}>

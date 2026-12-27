@@ -1,5 +1,6 @@
 // Textes en français : tutoiement, phrases courtes, jamais de diagnostic (section 5, « Contenus »).
 import { socialFr } from './social.fr.ts';
+import { compteFr } from './compte.fr.ts';
 
 export const fr = {
   brand: 'DjamSanté',
@@ -339,9 +340,10 @@ export const fr = {
     reussi: 'Ton espace est retrouvé',
     reussiTexte: 'Tes données sont là et ton nouveau code est actif. Ta phrase marche toujours : si quelqu’un a pu la voir, crée-en une nouvelle.',
     ouvrir: 'Ouvrir mon espace',
-    effacer: 'Je n’ai pas de phrase : tout effacer',
+    effacer: 'Je n’ai pas de phrase : effacer ce téléphone',
   },
   social: socialFr,
+  compte: compteFr,
   tabs: { accueil: 'Accueil', cycle: 'Mon cycle', communaute: 'Communauté', assistant: 'Assistant', apprendre: 'Magazine', profil: 'Profil' },
   accueil: {
     eyebrow: 'Ton espace',
@@ -547,12 +549,12 @@ export const fr = {
     sauvegardeSous: 'Désactivée par défaut. Pas encore disponible.',
     donnees: 'Mes données',
     exporter: 'Exporter mes données',
-    effacer: 'Tout effacer',
-    effacer1: 'Effacer toutes tes données ?',
+    effacer: 'Effacer ce téléphone',
+    effacer1: 'Effacer ce téléphone ?',
     effacer1Texte: 'Ton calendrier, ton journal, ton profil et ton code seront supprimés de ce téléphone.',
     effacer2: 'Dernière confirmation',
     effacer2Texte: 'Cette action est définitive. Les copies déjà partagées ne peuvent pas être effacées par l’application.',
-    effacerOui: 'Oui, tout effacer',
+    effacerOui: 'Oui, effacer ce téléphone',
     efface: 'Toutes tes données ont été effacées.',
     effaceIncomplet: 'L’effacement n’est pas complet. Réessaie ou désinstalle l’application.',
     verrouiller: 'Verrouiller maintenant',

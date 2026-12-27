@@ -53,6 +53,8 @@ type Session = {
   setAccueil(a: Accueil): Promise<void>;
   createPin(pin: string): Promise<Repository>;
   unlock(pin: string): Promise<UnlockResult>;
+  /** Redemande le code avant une action sensible, sans rien ouvrir. Les erreurs comptent comme au déverrouillage. */
+  verifierCode(pin: string): Promise<UnlockResult>;
   changePin(actuel: string, nouveau: string): Promise<UnlockResult>;
   /** Le code saisi à l'ouverture est facile à deviner. Gardé en mémoire seulement, jamais enregistré. */
   codeFaible: boolean;
@@ -240,6 +242,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       }
       return r;
     },
+    verifierCode: (pin) => pinGuard.unlock(pin),
     async changePin(actuel, nouveau) {
       const r = await pinGuard.changePin(actuel, nouveau);
       if (r.status === 'ok') setCodeFaible(false);
