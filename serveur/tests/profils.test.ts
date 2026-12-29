@@ -24,7 +24,8 @@ before(async () => {
   base = ouvrirBase(vers(nom, 'djam_serveur'));
 });
 after(async () => { await base?.end(); await executer(admin, `DROP DATABASE ${nom} WITH (FORCE)`); });
-beforeEach(() => {
+beforeEach(async () => {
+  await sql('DELETE FROM communaute.profil'); // un pseudonyme ne sert qu'à une personne
   journal = [];
   app = creerServeur({ baseRepond: async () => {}, journal: (l) => journal.push(l) });
   brancherComptes(app, base, new Limites());
@@ -166,7 +167,7 @@ test('export : tout ce qui concerne la personne, rien des autres, aucun secret',
   await mettre(b.secret, { pseudonyme: 'Soleil', bio: 'Bio de B' });
   await appel('PUT', '/v1/moi/favoris', a.secret, { favoris: ['douleurs'] });
   const { corps } = await appel('GET', '/v1/moi/export', a.secret);
-  assert.deepEqual(Object.keys(corps).sort(), ['acces', 'code', 'compte', 'favoris', 'format', 'historique', 'profil', 'telephones']);
+  assert.deepEqual(Object.keys(corps).sort(), ['acces', 'blocages', 'charte', 'code', 'compte', 'contributions', 'decisions', 'equipe', 'favoris', 'format', 'historique', 'profil', 'reactions', 'salons', 'signalements', 'suspensions', 'telephones']);
   assert.equal(corps.profil.pseudonyme, 'Lune');
   assert.deepEqual(corps.favoris, ['douleurs']);
   assert.equal(corps.acces.methode, 'fictive');
@@ -176,7 +177,7 @@ test('export : tout ce qui concerne la personne, rien des autres, aucun secret',
   for (const x of ['Soleil', 'Bio de B', b.id, a.secret, empreinte(a.secret), 'verificateur', 'empreinte']) assert.equal(t.includes(x), false, x);
   // Toute nouvelle table liée au compte doit être ajoutée à l'export, ou écartée ici avec une raison.
   const tables = (await sql("SELECT table_name AS t FROM information_schema.columns WHERE table_schema = 'communaute' AND column_name = 'compte_id' ORDER BY 1")).rows.map((r) => r.t);
-  assert.deepEqual(tables, ['appairage' /* 10 minutes, sans contenu */, 'attestation_age', 'code_recuperation', 'evenement', 'favori', 'profil', 'session']);
+  assert.deepEqual(tables, ['appairage' /* 10 minutes, sans contenu */, 'attestation_age', 'blocage', 'charte', 'code_recuperation', 'equipe', 'evenement', 'favori', 'permanence' /* équipe seulement, effacée avec le compte */, 'profil', 'reaction', 'salon_membre', 'session', 'signalement', 'suspension']);
 });
 
 test('suppression : confirmation exigée, puis plus aucune trace, et les autres comptes intacts', async () => {
@@ -190,7 +191,8 @@ test('suppression : confirmation exigée, puis plus aucune trace, et les autres 
   assert.equal((await appel('DELETE', '/v1/moi', a.secret, { confirmation: 'supprimer' })).statut, 204);
   assert.equal((await appel('GET', '/v1/moi', a.secret)).statut, 401);
   const tables = (await sql("SELECT table_name AS t FROM information_schema.tables WHERE table_schema = 'communaute'")).rows.map((r) => r.t as string);
-  for (const t of tables) assert.equal((await sql(`SELECT 1 FROM communaute.${t} t WHERE t::text LIKE '%' || $1 || '%'`, [a.id])).rowCount, 0, t);
+  // Seul reste, dans le journal des suppressions, un numéro tiré au hasard que plus rien ne relie à personne.
+  for (const t of tables.filter((x) => x !== 'journal_suppression')) assert.equal((await sql(`SELECT 1 FROM communaute.${t} t WHERE t::text LIKE '%' || $1 || '%'`, [a.id])).rowCount, 0, t);
   assert.equal((await appel('GET', '/v1/moi', b.secret)).statut, 200);
   // L'invitation reste usée : elle ne recrée pas de compte.
   assert.equal((await appel('POST', '/v1/comptes', undefined, { invitation: a.invitation, session: hexa(32), appareil: 'telephone', code: { identifiant: hexa(16), verificateur: hexa(32) } })).statut, 403);

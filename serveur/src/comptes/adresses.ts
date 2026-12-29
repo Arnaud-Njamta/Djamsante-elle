@@ -2,6 +2,8 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type pg from 'pg';
 import type { Limites, Usage } from '../commun/limites.ts';
+import { Acces } from '../droits/acces.ts';
+import { brancherEchanges } from '../echanges/adresses.ts';
 import { AVATARS, COULEURS, Profils, type Profil } from './profils.ts';
 import { Comptes, Refus, type Appareil, type CodePropose } from './comptes.ts';
 
@@ -10,9 +12,9 @@ const HEX32 = texte('^[0-9a-f]{64}$');
 const HEX16 = texte('^[0-9a-f]{32}$');
 const COURT = texte('^[0-9A-HJKMNP-TV-Z]{8}$');
 const APPAREIL = { type: 'string', enum: ['telephone', 'tablette'] };
-const objet = (properties: Record<string, object>) => ({ type: 'object', additionalProperties: false, required: Object.keys(properties), properties });
+export const objet = (properties: Record<string, object>) => ({ type: 'object', additionalProperties: false, required: Object.keys(properties), properties });
 const CODE = objet({ identifiant: HEX16, verificateur: HEX32 });
-const ID = objet({ id: texte('^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$') });
+export const ID = objet({ id: texte('^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$') });
 
 const libre = { type: 'string', maxLength: 400 }; // longueur exacte vérifiée après nettoyage
 const PROFIL = objet({
@@ -21,17 +23,20 @@ const PROFIL = objet({
 });
 const FAVORIS = objet({ favoris: { type: 'array', maxItems: 50, uniqueItems: true, items: texte('^[a-z_]{2,40}$') } });
 
-function secretDe(q: FastifyRequest): string {
+export function secretDe(q: FastifyRequest): string {
   const m = /^Bearer ([0-9a-f]{64})$/.exec(q.headers.authorization ?? '');
   if (!m?.[1]) throw new Refus(401, 'connexion_requise');
   return m[1];
 }
 
+export type Repondre = (rep: FastifyReply, statut: number, fn: () => Promise<unknown>) => Promise<unknown>;
+
 export function brancherComptes(app: FastifyInstance, base: pg.Pool, limites: Limites): void {
   const comptes = new Comptes(base);
-  const profils = new Profils(comptes);
+  const acces = new Acces(comptes);
+  const profils = new Profils(acces);
 
-  const repondre = async (rep: FastifyReply, statut: number, fn: () => Promise<unknown>) => {
+  const repondre: Repondre = async (rep, statut, fn) => {
     try {
       const r = await fn();
       return await rep.code(statut).send(r);
@@ -96,4 +101,7 @@ export function brancherComptes(app: FastifyInstance, base: pg.Pool, limites: Li
   app.get('/v1/categories', (q, rep) => repondre(rep, 200, async () => profils.categories(secretDe(q))));
   app.get('/v1/moi/favoris', (q, rep) => repondre(rep, 200, async () => profils.favoris(secretDe(q))));
   app.put<{ Body: { favoris: string[] } }>('/v1/moi/favoris', { schema: { body: FAVORIS } }, (q, rep) => repondre(rep, 200, async () => profils.choisirFavoris(secretDe(q), q.body.favoris)));
+  app.put<{ Body: { version: string } }>('/v1/moi/charte', { schema: { body: objet({ version: { type: 'string', enum: ['v1'] } }) } }, (q, rep) => repondre(rep, 204, async () => profils.accepterCharte(secretDe(q), q.body.version)));
+
+  brancherEchanges(app, acces, repondre);
 }

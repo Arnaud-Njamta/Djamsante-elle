@@ -275,12 +275,18 @@ test('équipe : aucune adresse ne permet d’ouvrir, lire ou réinitialiser un c
   for (const u of ['/v1/equipe/comptes', '/v1/comptes', '/v1/admin/reinitialiser', '/v1/recuperation/equipe', '/v1/recuperation/email'])
     for (const m of ['GET', 'POST'] as const) assert.ok([400, 404].includes((await appel(m, u, m === 'POST' ? {} : undefined, a.secret)).statut), `${m} ${u}`);
   // Liste fermée : toute nouvelle adresse doit être examinée ici.
+  // Les adresses « /v1/equipe/… » agissent sur un texte, un salon ou une présence, jamais sur un compte désigné.
   assert.deepEqual(routes.sort(), [
-    'DELETE /v1/moi', 'DELETE /v1/moi/appairages/:id', 'DELETE /v1/moi/profil', 'DELETE /v1/moi/sessions', 'DELETE /v1/moi/sessions/:id',
-    'GET /v1/categories', 'GET /v1/moi', 'GET /v1/moi/appairages/:id', 'GET /v1/moi/export', 'GET /v1/moi/favoris', 'GET /v1/moi/sessions',
-    'POST /v1/appairages/demander', 'POST /v1/comptes', 'POST /v1/moi/appairages', 'POST /v1/moi/appairages/:id/accepter',
-    'POST /v1/moi/code', 'POST /v1/moi/code/confirmer', 'POST /v1/recuperation/code',
-    'PUT /v1/moi/favoris', 'PUT /v1/moi/profil',
+    'DELETE /v1/equipe/permanences/:id', 'DELETE /v1/equipe/suspensions/:id',
+    'DELETE /v1/moi', 'DELETE /v1/moi/appairages/:id', 'DELETE /v1/moi/blocages/:id', 'DELETE /v1/moi/contributions/:id', 'DELETE /v1/moi/profil', 'DELETE /v1/moi/sessions', 'DELETE /v1/moi/sessions/:id',
+    'GET /v1/categories', 'GET /v1/equipe/file', 'GET /v1/equipe/permanences', 'GET /v1/equipe/recours', 'GET /v1/equipe/suspensions',
+    'GET /v1/moi', 'GET /v1/moi/appairages/:id', 'GET /v1/moi/blocages', 'GET /v1/moi/contributions', 'GET /v1/moi/export', 'GET /v1/moi/favoris', 'GET /v1/moi/sessions', 'GET /v1/moi/signalements',
+    'GET /v1/publications', 'GET /v1/publications/:id', 'GET /v1/salons', 'GET /v1/salons/:id',
+    'POST /v1/appairages/demander', 'POST /v1/comptes', 'POST /v1/contributions/:id/bloquer', 'POST /v1/contributions/:id/signaler',
+    'POST /v1/equipe/contributions/:id/decision', 'POST /v1/equipe/contributions/:id/suspendre', 'POST /v1/equipe/permanences', 'POST /v1/equipe/recours/:id', 'POST /v1/equipe/salons',
+    'POST /v1/moi/appairages', 'POST /v1/moi/appairages/:id/accepter', 'POST /v1/moi/code', 'POST /v1/moi/code/confirmer', 'POST /v1/moi/contributions/:id/recours',
+    'POST /v1/publications', 'POST /v1/publications/:id/reponses', 'POST /v1/recuperation/code', 'POST /v1/salons/:id/entrer', 'POST /v1/salons/:id/messages', 'POST /v1/salons/:id/sortir',
+    'PUT /v1/contributions/:id/reactions', 'PUT /v1/equipe/salons/:id', 'PUT /v1/moi/charte', 'PUT /v1/moi/contributions/:id', 'PUT /v1/moi/favoris', 'PUT /v1/moi/profil',
   ]);
 });
 
@@ -313,5 +319,5 @@ test('secrets : rien d’utilisable dans la base ni dans le journal ; aucune col
   assert.ok(tout.includes(empreinte(a.secret)));
   assert.equal(tout.includes('127.0.0.1'), false);
   const colonnes = (await sql("SELECT column_name AS c FROM information_schema.columns WHERE table_schema = 'communaute'")).rows.map((r) => r.c as string);
-  assert.deepEqual(colonnes.filter((c) => /nom|mail|naiss|age$|phone|adresse|ip$|cycle|sante|phrase|journal/.test(c)), ['nom_affiche']); // choisi, facultatif, adultes seulement
+  assert.deepEqual(colonnes.filter((c) => /nom|mail|naiss|age$|phone|adresse|ip$|cycle|sante|phrase|journal/.test(c)).sort(), ['nom', 'nom_affiche']); // nom vu au moment d'un blocage ; nom choisi, facultatif, adultes seulement
 });

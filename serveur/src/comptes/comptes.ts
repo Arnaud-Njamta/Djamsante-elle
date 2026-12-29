@@ -5,7 +5,7 @@ import type pg from 'pg';
 import { empreinteTexte } from './invitations.ts';
 
 export class Refus extends Error {
-  readonly statut: 400 | 401 | 403 | 404 | 409 | 422;
+  readonly statut: 400 | 401 | 403 | 404 | 409 | 422 | 429;
   readonly motif: string;
   readonly details: { champ?: string; raison?: string };
   constructor(statut: Refus['statut'], motif: string, details: Refus['details'] = {}) {
