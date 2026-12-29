@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
-import type { ColorValue } from 'react-native';
+import { useWindowDimensions, type ColorValue } from 'react-native';
 import { Tabs } from 'expo-router';
 import { useSession } from '../../state/session';
 import { font } from '../../ui/theme';
@@ -20,6 +20,7 @@ function icon(name: IconName) {
 
 export default function TabsLayout() {
   const { t, palette: p } = useSession();
+  const { width } = useWindowDimensions();
   return (
     <Tabs
       screenOptions={{
@@ -27,7 +28,7 @@ export default function TabsLayout() {
         tabBarActiveTintColor: p.primary,
         tabBarInactiveTintColor: p.muted,
         tabBarStyle: { backgroundColor: p.surface, borderTopColor: p.line, minHeight: 64 },
-        tabBarLabelStyle: { fontFamily: font.bold, fontSize: 11 },
+        tabBarLabelStyle: { fontFamily: font.bold, fontSize: width < 350 ? 9 : width < 410 ? 10 : 11 },
         tabBarItemStyle: { paddingHorizontal: 0 },
       }}
     >

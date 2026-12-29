@@ -1,6 +1,8 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import { articleById, ARTICLES } from '../../content/articles';
+import { dernierRecit } from '../../domain/recit.ts';
 import { fill } from '../../i18n/index.ts';
 import { DEMONSTRATION } from '../../state/compte';
 import { useSession } from '../../state/session';
@@ -8,7 +10,8 @@ import { useCycle } from '../../state/useCycle';
 import { Button, Card, Grid, Note, Pill, Screen, Tile, TopBar, Txt } from '../../ui/components';
 import { Portrait } from '../../ui/Illustration';
 import { useLayout } from '../../ui/layout';
-import { CycleVivant, SceneFond } from '../../ui/CycleVivant';
+import { CycleVivant, SceneFond, TEINTES } from '../../ui/CycleVivant';
+import { MomentDuJour } from '../../ui/MomentDuJour';
 import { SuiviNotes } from '../../ui/SuiviNotes';
 import { PrivateGate } from '../../ui/PrivateGate';
 import { SignalCard } from '../../ui/SignalCard';
@@ -40,6 +43,7 @@ function Accueil() {
   const mag = visibleMagazine(type === 'adulte');
   const une = mag.find((x) => x.une);
   const reco = mag.filter((x) => x !== une && (type === 'adulte' ? x.audience !== 'ado' : x.audience !== 'adulte')).slice(0, 2);
+  const recit = dernierRecit(c);
   const suspendue = profil.situation === 'grossesse' || profil.situation === 'apres_naissance';
   // Même geste que dans le calendrier : début ou fin des règles aujourd'hui.
   const noterRegles = async () => {
@@ -114,6 +118,25 @@ function Accueil() {
         </View>
       )}
 
+      <MomentDuJour c={c} />
+
+      {recit?.recent && !suspendue ? (
+        <SceneFond scene="ovulation" style={{ minHeight: s.discret ? undefined : 330, justifyContent: 'flex-end' }}>
+          <LinearGradient colors={[`${TEINTES.ovulation}00`, `${TEINTES.ovulation}E0`, TEINTES.ovulation]} locations={[0, 0.5, 1]} style={{ padding: 20, paddingTop: 60, gap: 4 }}>
+            <Txt variant="eyebrow" color="#FFFFFF">
+              {t.moment.recit.carteSur}
+            </Txt>
+            <Txt variant="title" color="#FFFFFF">
+              {t.moment.recit.carteTitre}
+            </Txt>
+            <Txt color="#FFF3EA">{fill(t.moment.recit.carteTexte, { n: recit.duree })}</Txt>
+            <View style={{ marginTop: 10 }}>
+              <Button label={t.moment.recit.ouvrir} kind="light" icon="play" onPress={() => router.push('/recit')} />
+            </View>
+          </LinearGradient>
+        </SceneFond>
+      ) : null}
+
       <SignalCard signals={c.signals} />
 
       {!s.discret && une ? (
@@ -161,6 +184,7 @@ function Accueil() {
         {type !== 'avant_regles' ? <Tile icon="bar-chart-2" title={t.accueil.stats} subtitle={t.accueil.statsSous} onPress={() => router.push('/statistiques')} /> : null}
         <Tile icon="message-circle" title={t.accueil.question} subtitle={t.accueil.questionSous} onPress={() => router.push('/assistant')} />
         <Tile icon="book-open" title={t.accueil.comprendre} subtitle={t.accueil.comprendreSous} onPress={() => router.push('/apprendre')} />
+        <Tile icon={s.discret ? 'bookmark' : 'shield'} title={s.discret ? t.securite.discret : t.securite.titre} subtitle={s.discret ? t.securite.discretSous : t.securite.tuile} onPress={() => router.push('/securite')} />
         <Tile icon="phone-call" title={t.accueil.aide} subtitle={t.accueil.aideSous} onPress={() => router.push('/aide')} tone="danger" />
       </Grid>
 

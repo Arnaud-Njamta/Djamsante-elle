@@ -8,6 +8,7 @@ import { ActivityIndicator, Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DEMONSTRATION } from '../state/compte';
 import { SessionProvider, useSession } from '../state/session';
+import { AmbianceProvider } from '../ui/Fond';
 import { PUBLIQUE } from '../version.ts';
 import { useSynchroRappels } from '../state/synchroRappels';
 
@@ -37,6 +38,7 @@ function Root() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: s.palette.paper } }}>
         <Stack.Screen name="ressenti" options={{ presentation: 'modal' }} />
         <Stack.Screen name="aide" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="recit" options={{ animation: 'fade' }} />
         <Stack.Protected guard={DEMONSTRATION && !PUBLIQUE}>
           {ECRANS_DEMONSTRATION.map((name) => (
             <Stack.Screen key={name} name={name} />
@@ -69,7 +71,9 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <SessionProvider>
-        <Root />
+        <AmbianceProvider>
+          <Root />
+        </AmbianceProvider>
       </SessionProvider>
     </SafeAreaProvider>
   );

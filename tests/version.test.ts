@@ -16,7 +16,7 @@ test('version publique : chaque écran est classé, et les écrans d’exemple s
   const racine = readFileSync('src/app/_layout.tsx', 'utf8');
   const liste = (nom: string) => [...(new RegExp(`const ${nom} = \\[([^\\]]*(?:\\[id\\][^\\]]*)*)\\];`).exec(racine)?.[1] ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1]);
   const fermes = [...liste('ECRANS_DEMONSTRATION'), ...liste('ECRANS_EN_LIGNE'), ...liste('ECRANS_PROTOTYPE'), 'compte'].map((x) => x.split('/')[0]);
-  const ouverts = ['(tabs)', 'aide', 'article', 'bienvenue', 'bilan', 'changer-code', 'code', 'confidentialite', 'index', 'journal', 'langue', 'parent', 'phrase-secours', 'questionnaire', 'rappels', 'recuperation', 'ressenti', 'statistiques'];
+  const ouverts = ['(tabs)', 'aide', 'article', 'bienvenue', 'bilan', 'changer-code', 'code', 'confidentialite', 'index', 'journal', 'langue', 'parent', 'phrase-secours', 'questionnaire', 'rappels', 'recit', 'recuperation', 'ressenti', 'securite', 'statistiques'];
   const ecrans = readdirSync('src/app').filter((f) => f !== '_layout.tsx').map((f) => f.replace(/\.tsx$/, ''));
   assert.deepEqual(ecrans.sort(), [...new Set([...fermes, ...ouverts])].sort());
   assert.match(racine, /guard=\{DEMONSTRATION && !PUBLIQUE\}/);

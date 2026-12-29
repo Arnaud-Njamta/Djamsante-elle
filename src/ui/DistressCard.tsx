@@ -24,8 +24,9 @@ export function DistressCard({ choix, busy }: { choix?: { envoyer: () => void; g
     <Card style={{ borderColor: p.danger, borderWidth: 1.5 }}>
       <Txt variant="h2">{d.titre}</Txt>
       <Txt>{d.texte}</Txt>
-      <Button label={d.appeler} kind="danger" icon="phone" onPress={() => void Linking.openURL('tel:112')} />
+      <Button label={d.appeler} kind="danger" icon="phone" onPress={() => void Linking.openURL('tel:117')} />
       <Button label={d.numeros} kind="secondary" icon="life-buoy" onPress={() => router.push('/aide')} />
+      <Button label={t.securite.lien} kind="secondary" icon="shield" onPress={() => router.push('/securite')} />
       <Txt variant="small">{d.limites}</Txt>
       {choix ? (
         <>

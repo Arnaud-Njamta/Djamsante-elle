@@ -2,6 +2,8 @@ import type { Dict } from './fr.ts';
 import { socialEn } from './social.en.ts';
 import { compteEn } from './compte.en.ts';
 import { confidentialiteEn } from './confidentialite.en.ts';
+import { momentEn } from './moment.en.ts';
+import { securiteEn } from './securite.en.ts';
 import { echangesEn } from './echanges.en.ts';
 import { suiviEn } from './suivi.en.ts';
 
@@ -231,7 +233,7 @@ export const en: Dict = {
     texte: 'Your message',
     textePlaceholder: 'Tell, advise, ask your question…',
     publierAnonyme: 'Post anonymously',
-    regles: 'No phone numbers, links, private contacts or selling products. Respect and kindness. This is not medical advice: in an emergency, call 112.',
+    regles: 'No phone numbers, links, private contacts or selling products. Respect and kindness. This is not medical advice: in an emergency, call 119.',
     envoyer: 'Send',
     refus: {
       numero: 'Phone numbers are not allowed, for your safety.',
@@ -291,7 +293,7 @@ export const en: Dict = {
   detresse: {
     titre: 'You may be going through a very hard time',
     texte: 'If you are in danger now, call the emergency services. If you can, also talk to someone you trust near you.',
-    appeler: 'Call 112',
+    appeler: 'Call 117',
     numeros: 'See all numbers',
     limites: 'The app only spots certain words, on this phone. It can be wrong, and it does not alert anyone. Do not wait for an answer here if you are in danger.',
     choix: 'What about your message?',
@@ -346,6 +348,8 @@ export const en: Dict = {
   compte: compteEn,
   suivi: suiviEn,
   echanges: echangesEn,
+  moment: momentEn,
+  securite: securiteEn,
   confidentialite: confidentialiteEn,
   tabs: { accueil: 'Home', cycle: 'My cycle', communaute: 'Community', assistant: 'Assistant', apprendre: 'Magazine', profil: 'Profile' },
   accueil: {
@@ -497,10 +501,6 @@ export const en: Dict = {
     eyebrow: 'Get help now',
     titre: 'You are not alone',
     sousTitre: 'In an emergency, call one of these numbers.',
-    urgences: 'Emergencies',
-    urgencesMedicales: 'Medical emergencies',
-    police: 'Police',
-    pompiers: 'Fire brigade',
     appeler: 'Call {num}',
     violencesTitre: 'Violence, assault, danger',
     violencesTexte: 'If someone hurts you or scares you, it is never your fault. Talk to an adult you trust, go to the nearest health centre, or call the police on 117.',

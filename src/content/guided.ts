@@ -33,8 +33,8 @@ export const GUIDED: GuidedTopic[] = [
     id: 'consulter',
     question: { fr: 'Quand consulter ?', en: 'When should I see someone?' },
     answer: {
-      fr: 'Si une douleur est très forte, inhabituelle, s’aggrave ou t’empêche de vivre normalement, demande conseil à un professionnel de santé. En cas d’urgence, appelle le 112 ou le 1515.',
-      en: 'If pain is very strong, unusual, getting worse or keeps you from living normally, ask a health professional. In an emergency, call 112 or 1515.',
+      fr: 'Si une douleur est très forte, inhabituelle, s’aggrave ou t’empêche de vivre normalement, demande conseil à un professionnel de santé. En cas d’urgence, appelle le 119.',
+      en: 'If pain is very strong, unusual, getting worse or keeps you from living normally, ask a health professional. In an emergency, call 119.',
     },
     aide: true,
   },

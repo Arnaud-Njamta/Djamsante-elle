@@ -17,6 +17,7 @@ Elle peut sortir seule, sans communauté : tout reste sur le téléphone.
 
 1. Essayer une version compilée sur un vrai iPad ou iPhone et un vrai Android : chiffrement, rappels, bilan PDF, partage. Expo Go ne chiffre pas.
 2. Faire relire les articles, les réponses guidées, les seuils d'alerte et les phrases sur l'ovulation par des professionnelles de santé.
+   Appeler aussi chaque numéro de `src/content/numeros.ts` et faire relire la page « En sécurité » par une association spécialisée.
 3. Faire relire `docs/confidentialite.md` par un juriste, puis publier ce texte à une adresse web : les magasins l'exigent.
 4. Choisir l'identifiant définitif. Il vaut `cm.djamsante.femme.preuve` dans `app.json` et **ne peut plus changer après la première publication**.
 5. Répondre à la question d'Apple sur le chiffrement (`ITSAppUsesNonExemptEncryption`). L'application chiffre une base : la réponse engage l'éditeur.

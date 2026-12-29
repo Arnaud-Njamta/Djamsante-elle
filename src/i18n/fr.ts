@@ -2,6 +2,8 @@
 import { socialFr } from './social.fr.ts';
 import { compteFr } from './compte.fr.ts';
 import { confidentialiteFr } from './confidentialite.fr.ts';
+import { momentFr } from './moment.fr.ts';
+import { securiteFr } from './securite.fr.ts';
 import { echangesFr } from './echanges.fr.ts';
 import { suiviFr } from './suivi.fr.ts';
 
@@ -234,7 +236,7 @@ export const fr = {
     texte: 'Ton message',
     textePlaceholder: 'Raconte, conseille, pose ta question…',
     publierAnonyme: 'Publier en anonyme',
-    regles: 'Pas de numéro de téléphone, de lien, de contact privé, ni de vente de produits. Respect et bienveillance. Ce n’est pas un avis médical : en cas d’urgence, appelle le 112.',
+    regles: 'Pas de numéro de téléphone, de lien, de contact privé, ni de vente de produits. Respect et bienveillance. Ce n’est pas un avis médical : en cas d’urgence, appelle le 119.',
     envoyer: 'Envoyer',
     refus: {
       numero: 'Les numéros de téléphone ne sont pas autorisés, pour ta sécurité.',
@@ -294,7 +296,7 @@ export const fr = {
   detresse: {
     titre: 'Tu traverses peut-être un moment très dur',
     texte: 'Si tu es en danger maintenant, appelle les secours. Si tu peux, parles-en aussi à une personne de confiance près de toi.',
-    appeler: 'Appeler le 112',
+    appeler: 'Appeler le 117',
     numeros: 'Voir tous les numéros',
     limites: 'L’application repère seulement certains mots, sur ce téléphone. Elle peut se tromper, et elle ne prévient personne. N’attends pas une réponse ici si tu es en danger.',
     choix: 'Et ton message ?',
@@ -349,6 +351,8 @@ export const fr = {
   compte: compteFr,
   suivi: suiviFr,
   echanges: echangesFr,
+  moment: momentFr,
+  securite: securiteFr,
   confidentialite: confidentialiteFr,
   tabs: { accueil: 'Accueil', cycle: 'Mon cycle', communaute: 'Communauté', assistant: 'Assistant', apprendre: 'Magazine', profil: 'Profil' },
   accueil: {
@@ -500,10 +504,6 @@ export const fr = {
     eyebrow: 'Besoin d’aide maintenant',
     titre: 'Tu n’es pas seule',
     sousTitre: 'En cas d’urgence, appelle l’un de ces numéros.',
-    urgences: 'Urgences',
-    urgencesMedicales: 'Urgences médicales',
-    police: 'Police',
-    pompiers: 'Pompiers',
     appeler: 'Appeler le {num}',
     violencesTitre: 'Violences, agressions, danger',
     violencesTexte: 'Si quelqu’un te fait du mal ou te fait peur, ce n’est jamais de ta faute. Parle à un adulte de confiance, rends-toi au centre de santé le plus proche, ou appelle la police au 117.',

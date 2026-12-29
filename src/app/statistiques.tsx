@@ -211,6 +211,7 @@ function Statistiques() {
       </Grid>
 
       <Motifs motifs={c.motifs} />
+      <Button label={t.moment.recit.carteTitre} kind="secondary" icon="film" onPress={() => router.push('/recit')} />
       <Button label={t.suivi.bilan.bouton} kind="secondary" icon="file-text" onPress={() => router.push('/bilan')} />
       <Note icon="info">{st.reperesNote}</Note>
       {adulte ? (

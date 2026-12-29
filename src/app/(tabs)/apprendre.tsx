@@ -160,6 +160,11 @@ export default function Magazine() {
           </Card>
         ))}
       </Grid>
+      <Card onPress={() => router.push('/securite')} label={t.securite.lien} style={{ backgroundColor: p.lavender, borderColor: p.lavender }}>
+        <Pill label={t.securite.titre} />
+        <Txt variant="h2">{t.securite.accroche}</Txt>
+        <Txt variant="muted">{t.securite.intro}</Txt>
+      </Card>
       <Card onPress={() => router.push('/parent')} label={t.apprendre.parent} style={{ backgroundColor: p.periodSoft, borderColor: p.periodSoft }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
           <View style={{ flex: 1, gap: 8 }}>

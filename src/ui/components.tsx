@@ -7,6 +7,7 @@ import { ScrollView, StyleSheet, Switch, Text, View, type StyleProp, type TextSt
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSession } from '../state/session';
 import { NdopPattern } from './Illustration';
+import { Fond } from './Fond';
 import { useLayout } from './layout';
 import { FadeIn, PressableScale } from './motion';
 import { font, radius, SCREEN_PADDING, space, TOUCH, type Palette } from './theme';
@@ -57,6 +58,7 @@ export function Screen({ children, scroll = true, header, animate = true, center
   const column: ViewStyle = { width: '100%', maxWidth: L.maxWidth, alignSelf: 'center', gap: space(L.tablet ? 4 : 3) };
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: p.paper }} edges={['top', 'left', 'right']}>
+      <Fond />
       {header}
       {scroll ? (
         <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: center && L.tablet ? 'center' : 'flex-start', paddingHorizontal: L.gutter, paddingTop: L.tablet ? space(7) : SCREEN_PADDING, paddingBottom: space(12) }} keyboardShouldPersistTaps="handled">
@@ -77,7 +79,7 @@ export function TopBar({ onHelp, onQuickExit, onBack, backLabel }: { onHelp?: ()
   const { t, discret } = useSession();
   const L = useLayout();
   return (
-    <View style={{ borderBottomWidth: 1, borderBottomColor: p.line, backgroundColor: p.paper, paddingHorizontal: L.gutter }}>
+    <View style={{ paddingHorizontal: L.gutter }}>
     <View style={[styles.top, { width: '100%', maxWidth: L.maxWidth, alignSelf: 'center' }]}>
       {onBack ? (
         <IconButton icon="arrow-left" label={backLabel ?? t.common.retour} onPress={onBack} />

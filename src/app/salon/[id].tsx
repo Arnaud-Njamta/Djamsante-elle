@@ -9,6 +9,7 @@ import type { MessageSalon, Texte, VueSalon } from '../../community/echanges.ts'
 import { LIMITES } from '../../community/moderation.ts';
 import { fill } from '../../i18n/index.ts';
 import { DEMONSTRATION, discussions, useAction } from '../../state/compte';
+import { Fond } from '../../ui/Fond';
 import { useSession } from '../../state/session';
 import { Alerte, Echec, versCommunaute } from '../../ui/compte';
 import { Button, Card, Note, TopBar, Txt } from '../../ui/components';
@@ -119,6 +120,7 @@ export default function EcranSalon() {
   if (!vue)
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: p.paper }} edges={['top', 'left', 'right']}>
+      <Fond />
         {entete}
         <View style={[cadre, { paddingTop: 20 }]}>{erreur ? <Echec erreur={erreur} recharger={() => void lire()} /> : <Txt variant="muted">{t.social.etats.chargement}</Txt>}</View>
       </SafeAreaView>
@@ -177,6 +179,7 @@ export default function EcranSalon() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: p.paper }} edges={['top', 'left', 'right']}>
+      <Fond />
       {entete}
       <View style={[cadre, { paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
         <Avatar emoji={salon.emoji} color={salon.couleur} size={46} />
