@@ -9,7 +9,7 @@ import { useLayout } from './layout';
 import { EASE, isReducedMotion, NATIVE, PressableScale } from './motion';
 import { font } from './theme';
 
-export type DayMark = { period?: boolean; forecast?: boolean; feeling?: boolean };
+export type DayMark = { period?: boolean; forecast?: boolean; feeling?: boolean; fertile?: boolean };
 
 export function MonthCalendar({
   year,
@@ -123,6 +123,7 @@ export function MonthCalendar({
                 isToday ? t.cycle.legendeAujourdhui : '',
                 m.period ? t.cycle.legendeRegles : '',
                 m.forecast ? t.cycle.legendeFourchette : '',
+                m.fertile && !m.period ? t.suivi.legendeFertile : '',
               ]
                 .filter(Boolean)
                 .join(', ');
@@ -139,6 +140,7 @@ export function MonthCalendar({
                     />
                   ) : null}
                   {m.forecast && !m.period ? <View style={[styles.band, styles.forecast, { borderColor: p.primary, backgroundColor: p.lavender }]} /> : null}
+                  {m.fertile && !m.period && !m.forecast ? <View style={[styles.fertile, { backgroundColor: p.teal }]} /> : null}
                   <PressableScale
                     onPress={() => onSelect(d)}
                     disabled={off}
@@ -171,7 +173,7 @@ export function MonthCalendar({
   );
 }
 
-export function Legend({ sansEstimation }: { sansEstimation?: boolean }) {
+export function Legend({ sansEstimation, fertile }: { sansEstimation?: boolean; fertile?: boolean }) {
   const { palette: p, t } = useSession();
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginTop: 14 }}>
@@ -187,6 +189,12 @@ export function Legend({ sansEstimation }: { sansEstimation?: boolean }) {
           <Text style={[styles.legendText, { color: p.muted }]}>{t.cycle.legendeFourchette}</Text>
         </View>
       )}
+      {fertile ? (
+        <View style={styles.legendItem}>
+          <View style={{ width: 18, height: 4, borderRadius: 2, backgroundColor: p.teal }} />
+          <Text style={[styles.legendText, { color: p.muted }]}>{t.suivi.legendeFertile}</Text>
+        </View>
+      ) : null}
       <View style={styles.legendItem}>
         <View style={[styles.swatch, { borderWidth: 2, borderColor: p.teal }]} />
         <Text style={[styles.legendText, { color: p.muted }]}>{t.cycle.legendeAujourdhui}</Text>
@@ -207,6 +215,7 @@ const styles = StyleSheet.create({
   cell: { flex: 1, aspectRatio: 1 },
   band: { position: 'absolute', top: 4, bottom: 4, left: 3, right: 3, borderRadius: 999 },
   forecast: { borderWidth: 1.5, borderStyle: 'dashed' },
+  fertile: { position: 'absolute', bottom: 1, left: '22%', right: '22%', height: 4, borderRadius: 2 },
   day: { flex: 1, margin: 4, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   marks: { flexDirection: 'row', gap: 3, position: 'absolute', bottom: '14%' },
   mini: { width: 5, height: 5, borderRadius: 3 },

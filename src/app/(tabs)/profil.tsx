@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Stepper } from '../../ui/choices';
 import { fill } from '../../i18n/index.ts';
 import { Alert, Share, View } from 'react-native';
+import { SITUATIONS, type Situation } from '../../domain/prevision.ts';
 import { classifyProfile, type PremieresRegles } from '../../domain/profile.ts';
 import type { Lang } from '../../i18n/index.ts';
 import { DEMONSTRATION } from '../../state/compte';
@@ -61,6 +62,8 @@ export default function Profil() {
   const [cycle, setCycle] = useState<number | null>(profil?.duree_cycle_habituelle ?? null);
   const [contraception, setContraception] = useState<string | null>(profil?.contraception ?? null);
   const [masquer, setMasquer] = useState(!!profil?.masquer_estimation);
+  const [situation, setSituation] = useState<Situation>(profil?.situation ?? 'aucune');
+  const [fertile, setFertile] = useState(!!profil?.periode_fertile);
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
@@ -70,6 +73,8 @@ export default function Profil() {
     setPremieres(profil?.premieres_regles ?? null);
     setContraception(profil?.contraception ?? null);
     setMasquer(!!profil?.masquer_estimation);
+    setSituation(profil?.situation ?? 'aucune');
+    setFertile(!!profil?.periode_fertile);
   }, [profil]);
 
   const saveProfil = async () => {
@@ -84,6 +89,8 @@ export default function Profil() {
       duree_cycle_habituelle: cycle,
       contraception,
       masquer_estimation: masquer,
+      situation,
+      periode_fertile: fertile,
       // Une correction d'âge réapplique immédiatement la règle de classification (section 2).
       type_profil: classifyProfile({ birthYear: y, premieresRegles: premieres, currentYear }),
     });
@@ -176,7 +183,15 @@ export default function Profil() {
                   />
                 </>
               ) : null}
+              {profil.type_profil === 'adulte' ? (
+                <>
+                  <Txt variant="h3">{t.suivi.situation.titre}</Txt>
+                  <Txt variant="small">{t.suivi.situation.aide}</Txt>
+                  <Choice<Situation> label={t.suivi.situation.titre} value={situation} onChange={setSituation} options={SITUATIONS.map((value) => ({ value, label: t.suivi.situation[value] }))} />
+                </>
+              ) : null}
               <ToggleRow title={pr.masquerEstimation} subtitle={pr.masquerEstimationSous} value={masquer} onChange={setMasquer} />
+              {profil.type_profil === 'adulte' ? <ToggleRow title={t.suivi.fertile.afficher} subtitle={t.suivi.fertile.afficherSous} value={fertile} onChange={setFertile} /> : null}
             </>
           ) : null}
           <Button label={saved ? pr.sauve : pr.sauver} icon="check" onPress={saveProfil} />
@@ -222,6 +237,8 @@ export default function Profil() {
         <Txt variant="h2">{pr.donnees}</Txt>
         {s.unlocked ? (
           <>
+            <Button label={t.suivi.rappels.bouton} kind="secondary" icon="bell" onPress={() => router.push('/rappels')} />
+            <Button label={t.suivi.bilan.bouton} kind="secondary" icon="file-text" onPress={() => router.push('/bilan')} />
             <Button label={pr.exporter} kind="secondary" icon="share" onPress={exportData} />
             <Button label={t.code.changer} kind="secondary" icon="key" onPress={() => router.push('/changer-code')} />
             <Button label={s.phraseActive ? t.secours.titreActive : t.secours.titre} kind="secondary" icon="life-buoy" onPress={() => router.push('/phrase-secours')} />

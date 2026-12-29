@@ -1,16 +1,15 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import { articleById, ARTICLES } from '../../content/articles';
-import { periodLength } from '../../domain/cycles.ts';
-import { diffDays } from '../../domain/dates.ts';
-import { fill, formatDayMonth } from '../../i18n/index.ts';
+import { fill } from '../../i18n/index.ts';
 import { DEMONSTRATION } from '../../state/compte';
 import { useSession } from '../../state/session';
 import { useCycle } from '../../state/useCycle';
-import { Button, Card, Grid, Hero, Note, Pill, Screen, Tile, TopBar, Txt } from '../../ui/components';
+import { Button, Card, Grid, Note, Pill, Screen, Tile, TopBar, Txt } from '../../ui/components';
 import { Portrait } from '../../ui/Illustration';
 import { useLayout } from '../../ui/layout';
-import { CycleRing } from '../../ui/CycleRing';
+import { CycleVivant, SceneFond } from '../../ui/CycleVivant';
+import { SuiviNotes } from '../../ui/SuiviNotes';
 import { PrivateGate } from '../../ui/PrivateGate';
 import { SignalCard } from '../../ui/SignalCard';
 import { espaceFor } from '../../community/moderation.ts';
@@ -35,23 +34,34 @@ function Accueil() {
   const nom = profil.pseudo?.trim();
   const article =
     articleById(SUJET_ARTICLE[profil.sujet_interet ?? ''] ?? '') ?? ARTICLES.find((a) => a.profils.includes(type)) ?? ARTICLES[0];
-  const last = c.periodes.at(-1);
-  const fc = c.forecast;
   const so = t.social;
   const espace = espaceFor(profil.annee_naissance, new Date().getFullYear());
   const mag = visibleMagazine(type === 'adulte');
   const une = mag.find((x) => x.une);
   const reco = mag.filter((x) => x !== une && (type === 'adulte' ? x.audience !== 'ado' : x.audience !== 'adulte')).slice(0, 2);
+  const suspendue = profil.situation === 'grossesse' || profil.situation === 'apres_naissance';
+  // Même geste que dans le calendrier : début ou fin des règles aujourd'hui.
+  const noterRegles = async () => {
+    if (!s.repo) return;
+    try {
+      const p = c.ongoing;
+      await s.repo.savePeriode(p ? { id: p.id, date_debut: p.date_debut, date_fin: c.today } : { date_debut: c.today, date_fin: null, en_cours: true });
+      s.bump();
+    } catch {
+      // Chevauchement avec des règles déjà notées : le calendrier explique et permet de corriger.
+      router.push('/cycle');
+    }
+  };
   const greeting = salut(new Date().getHours(), so.accueil);
 
   return (
     <Screen header={<TopBar onHelp={() => router.push('/aide')} onQuickExit={s.quickExit} />}>
-      <Hero
-        eyebrow={t.accueil.eyebrow}
-        title={nom ? fill(so.accueil.avecNom, { salut: greeting, nom }) : greeting}
-        text={so.accueil.sousTitre}
-        art={s.discret ? null : <Portrait variant={type === 'adulte' ? 'femme' : 'jeune'} size={L.tablet ? 150 : 96} bg="#FFFFFF2A" />}
-      />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ flex: 1 }}>
+          <Txt variant={L.tablet ? 'big' : 'title'}>{nom && !s.discret ? fill(so.accueil.avecNom, { salut: greeting, nom }) : greeting}</Txt>
+          <Txt variant="muted">{so.accueil.sousTitre}</Txt>
+        </View>
+      </View>
 
       {s.codeFaible ? (
         <Card>
@@ -63,10 +73,9 @@ function Accueil() {
       ) : null}
 
       {type === 'avant_regles' ? (
+        <View style={{ gap: 12 }}>
+        <SceneFond scene="folliculaire" height={L.tablet ? 340 : 230} />
         <Card>
-          <View style={{ alignItems: 'center' }}>
-            <Portrait variant="jeune" size={L.tablet ? 160 : 120} />
-          </View>
           <Pill label={t.profil.types.avant_regles} tone="mint" />
           <Txt>{t.accueil.avantRegles}</Txt>
           <Button
@@ -80,48 +89,28 @@ function Accueil() {
             }}
           />
         </Card>
+        </View>
       ) : type === 'neutre' ? (
         <Card>
           <Txt>{t.accueil.neutre}</Txt>
           <Button label={t.tabs.profil} kind="secondary" onPress={() => router.push('/profil')} />
         </Card>
       ) : (
-        <Card>
-          <View style={{ flexDirection: L.wide ? 'row' : 'column', alignItems: 'center', gap: L.wide ? 36 : 12 }}>
-            {c.day && last ? (
-              <View style={{ alignItems: 'center', gap: 10 }}>
-                <CycleRing
-                  day={c.day}
-                  length={fc?.status === 'ok' ? Math.round(fc.moyenne) : 28}
-                  sansDuree={profil.masquer_estimation}
-                  periodDays={periodLength(last, c.today) ?? 1}
-                  forecastFrom={fc?.status === 'ok' ? diffDays(last.date_debut, fc.debut) : undefined}
-                  forecastTo={fc?.status === 'ok' ? diffDays(last.date_debut, fc.fin) + 1 : undefined}
-                />
-                {c.ongoing ? <Pill label={fill(t.accueil.enCours, { n: c.day })} tone="period" /> : null}
+        <View style={{ gap: 12 }}>
+          <CycleVivant c={c} />
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            {suspendue ? null : (
+              <View style={{ flex: 1 }}>
+                <Button label={c.ongoing ? t.cycle.finRegles : t.cycle.debutRegles} icon={c.ongoing ? 'check-circle' : 'droplet'} onPress={noterRegles} />
               </View>
-            ) : (
-              <Txt variant="muted">{t.accueil.pasDeDonnees}</Txt>
             )}
-            <View style={{ flex: L.wide ? 1 : undefined, alignSelf: 'stretch', gap: 8, justifyContent: 'center' }}>
-              {fc?.status === 'ok' ? (
-                <>
-                  <Txt variant="eyebrow">{t.accueil.prochaines}</Txt>
-                  <Txt variant={L.tablet ? 'title' : 'h2'}>{fill(t.accueil.entre, { debut: formatDayMonth(lang, fc.debut), fin: formatDayMonth(lang, fc.fin) })}</Txt>
-                  {fc.provisoire ? <Note icon="info">{t.accueil.provisoire}</Note> : <Txt variant="small">{fill(t.accueil.estimation, { n: fc.cyclesUtilises })}</Txt>}
-                  {fc.peuFiable ? <Note tone="warning">{t.accueil.peuFiable}</Note> : null}
-                </>
-              ) : profil.masquer_estimation ? (
-                <Txt variant="small">{t.accueil.estimationMasquee}</Txt>
-              ) : c.periodes.length ? (
-                <Txt variant="small">{t.accueil.pasAssez}</Txt>
-              ) : null}
-              <View style={{ marginTop: 6 }}>
-                <Button label={t.tabs.cycle} kind="secondary" icon="calendar" onPress={() => router.push('/cycle')} />
-              </View>
+            <View style={{ flex: 1 }}>
+              <Button label={t.cycle.noterRessenti} kind="secondary" icon="edit-3" onPress={() => router.push('/ressenti')} />
             </View>
           </View>
-        </Card>
+          {profil.masquer_estimation ? <Txt variant="small">{t.accueil.estimationMasquee}</Txt> : null}
+          <SuiviNotes c={c} />
+        </View>
       )}
 
       <SignalCard signals={c.signals} />

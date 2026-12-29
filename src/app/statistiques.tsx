@@ -7,7 +7,8 @@ import { computeStats } from '../domain/stats.ts';
 import { fill } from '../i18n/index.ts';
 import { useSession } from '../state/session';
 import { useCycle } from '../state/useCycle';
-import { Card, Grid, Note, Screen, TopBar, Txt } from '../ui/components';
+import { Motifs } from '../ui/SuiviNotes';
+import { Button, Card, Grid, Note, Screen, TopBar, Txt } from '../ui/components';
 import { useLayout } from '../ui/layout';
 import { useAnimatedValue } from '../ui/motion';
 import { PrivateGate } from '../ui/PrivateGate';
@@ -209,6 +210,8 @@ function Statistiques() {
         ) : null}
       </Grid>
 
+      <Motifs motifs={c.motifs} />
+      <Button label={t.suivi.bilan.bouton} kind="secondary" icon="file-text" onPress={() => router.push('/bilan')} />
       <Note icon="info">{st.reperesNote}</Note>
       {adulte ? (
         <Card style={{ backgroundColor: p.lavender, borderColor: p.lavender }}>

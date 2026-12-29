@@ -12,6 +12,7 @@ import { Legend, MonthCalendar, type DayMark } from '../../ui/MonthCalendar';
 import { PrivateGate } from '../../ui/PrivateGate';
 import { useLayout } from '../../ui/layout';
 import { Portrait } from '../../ui/Illustration';
+import { SuiviNotes } from '../../ui/SuiviNotes';
 import { SignalCard } from '../../ui/SignalCard';
 
 const ERREURS: Record<string, 'erreurChevauchement' | 'erreurFuture' | 'erreurFin'> = {
@@ -35,6 +36,7 @@ function Cycle() {
       for (let d = per.date_debut; d <= end; d = addDays(d, 1)) m[d] = { ...m[d], period: true };
     }
     if (c.forecast?.status === 'ok') for (let d = c.forecast.debut; d <= c.forecast.fin; d = addDays(d, 1)) m[d] = { ...m[d], forecast: true };
+    if (c.fertile) for (let d = c.fertile.debut; d <= c.fertile.fin; d = addDays(d, 1)) m[d] = { ...m[d], fertile: true };
     for (const r of c.ressentis) m[r.date] = { ...m[r.date], feeling: true };
     return m;
   }, [c]);
@@ -116,7 +118,7 @@ function Cycle() {
               onToday={() => setCal({ y: Number(c.today.slice(0, 4)), m: Number(c.today.slice(5, 7)) })}
               disableFuture={false}
             />
-            <Legend sansEstimation={profil.masquer_estimation} />
+            <Legend sansEstimation={profil.masquer_estimation} fertile={!!c.fertile} />
           </Card>
         </View>
         <View style={{ flex: L.split ? 1 : undefined, width: L.split ? undefined : '100%', gap: 12 }}>
@@ -134,6 +136,7 @@ function Cycle() {
           </Card>
           <Button label={t.cycle.noterRessenti} kind="secondary" icon="edit-3" onPress={() => router.push('/ressenti')} />
           <Button label={t.accueil.stats} kind="secondary" icon="bar-chart-2" onPress={() => router.push('/statistiques')} />
+          <SuiviNotes c={c} />
           <SignalCard signals={c.signals} />
         </View>
       </View>

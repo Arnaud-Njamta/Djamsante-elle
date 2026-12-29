@@ -10,6 +10,8 @@ import { migrate } from '../data/schema.ts';
 import { localToday } from '../domain/dates.ts';
 import { DICTS, type Dict, type Lang } from '../i18n/index.ts';
 import { deviceClock } from '../platform/clock.ts';
+import { effacerDocuments } from '../platform/documents.ts';
+import { toutAnnuler } from '../platform/notifications.ts';
 import { recoveryFiles } from '../platform/recoveryFiles.ts';
 import { checkDatabaseKey, cipherVersion, deleteDatabase, openEncryptedDatabase } from '../platform/database.ts';
 import { mustEncrypt } from '../platform/runtime.ts';
@@ -315,7 +317,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
             if (!String(e).includes('not found') && !String(e).includes('NotFound')) throw e;
           }
         },
-        deleteAppFiles: () => vault.revoke(),
+        // Un rappel qui sonnerait après l'effacement trahirait l'usage de l'application.
+        deleteAppFiles: async () => {
+          const faits = await Promise.allSettled([toutAnnuler(), effacerDocuments(), vault.revoke()]);
+          for (const f of faits) if (f.status === 'rejected') throw f.reason;
+        },
       });
       setHasPin(false);
       setPhraseActive(await vault.exists());

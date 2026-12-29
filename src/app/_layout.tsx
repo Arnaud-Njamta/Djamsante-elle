@@ -8,12 +8,14 @@ import { ActivityIndicator, Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DEMONSTRATION } from '../state/compte';
 import { SessionProvider, useSession } from '../state/session';
+import { useSynchroRappels } from '../state/synchroRappels';
 
 /** Écrans remplis de messages inventés : fermés dès que l'application parle à un vrai serveur. */
 const ECRANS_DEMONSTRATION = ['cercle/[id]', 'publication/[id]', 'signaler/[id]', 'on-en-parle', 'publier', 'publication-envoyee', 'profil-communaute', 'enregistrements', 'admin'];
 
 function Root() {
   const s = useSession();
+  useSynchroRappels();
   const dark = s.palette.paper !== '#FAF9F7';
   if (!s.ready)
     return (
