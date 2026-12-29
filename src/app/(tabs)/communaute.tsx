@@ -1,15 +1,17 @@
 // Communauté (M12) : « Les voix », « Cercles », « On en parle ? ». Deux espaces étanches selon l'âge,
 // pensés chacun pour leur public : ludique et très protégé pour les 13-17 ans, sobre pour les adultes.
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { CercleCard, CommunityHero, QuestionTeaser } from '../../ui/community';
 import { Text, View } from 'react-native';
 import { cerclesFor, community, NATURES, type Nature, type ProfilCommunaute } from '../../community/api.ts';
 import { espaceFor, type Espace } from '../../community/moderation.ts';
 import { useCommunityProfile } from '../../state/communityProfile';
-import { DEMONSTRATION } from '../../state/compte';
+import { choisirProfilDemo, DEMONSTRATION } from '../../state/compte';
 import { useSession } from '../../state/session';
 import { EspaceEnLigne } from '../../ui/EspaceEnLigne';
+import { Pile } from '../../ui/compte';
+import { ListeSalons } from '../../ui/ListeSalons';
 import { CommunityProfileForm } from '../../ui/CommunityProfileForm';
 import { Button, Card, Grid, IconButton, Note, Screen, TopBar, Txt } from '../../ui/components';
 
@@ -23,7 +25,7 @@ import { font } from '../../ui/theme';
 import { usePostActions } from '../../ui/usePostActions';
 import { DemoBanner } from '../../ui/DemoBanner';
 
-type Vue = 'voix' | 'cercles' | 'question';
+type Vue = 'voix' | 'salons' | 'cercles' | 'question';
 
 /** Première visite : la charte, puis le profil (pseudo, avatar, visibilité). */
 function Onboarding({ espace, onSave }: { espace: Espace; onSave: (p: ProfilCommunaute) => Promise<void> }) {
@@ -79,7 +81,7 @@ function Voix({ espace }: { espace: Espace }) {
   const pending = (mine.data ?? []).filter((x) => x.statut === 'en_attente' && x.type === 'publication');
   const react = (id: string) => (r: Parameters<typeof community.react>[1]) => community.react(id, r).then(feed.reload).catch(() => {});
   return (
-    <>
+    <Pile>
       <HScroll>
         <Chip label={s.tout} on={!nature} onPress={() => setNature(null)} />
         {NATURES.map((n) => (
@@ -101,7 +103,7 @@ function Voix({ espace }: { espace: Espace }) {
         }}
       </RemoteView>
       {acts.sheet}
-    </>
+    </Pile>
   );
 }
 
@@ -121,9 +123,13 @@ function Communaute() {
   const { t, profil } = s;
   const so = t.social;
   const params = useLocalSearchParams<{ vue?: Vue }>();
-  const [vue, setVue] = useState<Vue>(params.vue === 'cercles' || params.vue === 'question' ? params.vue : 'voix');
+  const [vue, setVue] = useState<Vue>(params.vue === 'salons' || params.vue === 'cercles' || params.vue === 'question' ? params.vue : 'voix');
   const espace = espaceFor(profil?.annee_naissance, new Date().getFullYear());
   const cp = useCommunityProfile(espace);
+  const profilDemo = cp.profil;
+  useEffect(() => {
+    if (profilDemo) choisirProfilDemo({ nom: profilDemo.pseudo, avatar: profilDemo.avatar, couleur: profilDemo.couleur });
+  }, [profilDemo]);
 
   return (
     <Screen header={<TopBar onHelp={() => router.push('/aide')} onQuickExit={s.quickExit} />}>
@@ -135,7 +141,7 @@ function Communaute() {
       ) : !cp.loaded ? null : !cp.profil ? (
         <Onboarding espace={espace} onSave={cp.save} />
       ) : (
-        <>
+        <Pile>
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
             <View style={{ flex: 1 }}>
               <Button label={so.actions.partager} icon="feather" onPress={() => router.push('/publier')} />
@@ -149,13 +155,14 @@ function Communaute() {
             tone={espace === 'adulte' ? 'teal' : 'primary'}
             options={[
               { value: 'voix', label: so.vues.voix, icon: 'message-square' },
+              ...(espace === 'adulte' ? [{ value: 'salons' as const, label: t.echanges.onglets.salons, icon: 'users' as const }] : []),
               { value: 'cercles', label: so.vues.cercles, icon: 'circle' },
               { value: 'question', label: so.vues.question, icon: 'help-circle' },
             ]}
           />
           <Note icon="shield">{espace === 'ado' ? so.securiteAdo : so.securiteAdulte}</Note>
-          {vue === 'voix' ? <Voix espace={espace} /> : vue === 'cercles' ? <Cercles espace={espace} /> : <QuestionTeaser espace={espace} />}
-        </>
+          {vue === 'voix' ? <Voix espace={espace} /> : vue === 'salons' && espace === 'adulte' ? <ListeSalons /> : vue === 'cercles' ? <Cercles espace={espace} /> : <QuestionTeaser espace={espace} />}
+        </Pile>
       )}
     </Screen>
   );

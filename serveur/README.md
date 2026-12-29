@@ -1,7 +1,7 @@
 # Serveur de la communauté (essais locaux)
 
-Lot 2A, étapes 1 à 5 : socle, comptes **fictifs**, connexion, récupération, profil, catégories, favoris et écrans de l'application. Aucune publication, aucune donnée de santé.
-Le fonctionnement exact des comptes est dans [COMPTES.md](COMPTES.md).
+Comptes **fictifs**, profils, fil, salons de groupe et modération. Aucune donnée de santé.
+Le fonctionnement exact est dans [COMPTES.md](COMPTES.md) (comptes) et [ECHANGES.md](ECHANGES.md) (textes, salons, équipe).
 
 **Données fictives seulement.** Il refuse de démarrer dans un autre mode que `local`.
 
@@ -32,6 +32,7 @@ npm run essayer
 
 Trois téléphones fictifs créent un compte, ajoutent un appareil, perdent tout, récupèrent le compte, puis le suppriment.
 `npm run inviter -- adulte` crée une invitation d'essai. Sans `adulte` ni `ado`, le compte n'aura aucun accès.
+`npm run inviter -- moderatrice` et `npm run inviter -- responsable` créent les comptes de l'équipe.
 
 ## Essayer depuis l'iPad
 
@@ -47,6 +48,8 @@ Trois téléphones fictifs créent un compte, ajoutent un appareil, perdent tout
 
 6. Dans un autre terminal, à la racine : `npx expo start -c`, puis ouvre l'application dans Expo Go.
 7. Dans `serveur`, lance `npm run inviter -- adulte`. Dans l'application : Communauté, « Créer un compte ».
+
+Pour essayer un salon : ouvre l'application avec un compte `responsable`, crée un salon, puis « Présence », « Je suis là pour 2 h ». Un second appareil avec un compte `adulte` peut alors y écrire.
 
 Pour retrouver la démonstration, supprime cette ligne et relance `npx expo start -c`.
 L'application refuse toute adresse d'Internet, et une version publiée ignore ce réglage.

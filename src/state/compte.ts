@@ -5,6 +5,8 @@ import { Dimensions, Platform } from 'react-native';
 import { lireAdresse } from '../community/adresseServeur.ts';
 import type { ProfilCommunaute } from '../community/api.ts';
 import { CompteTelephone, ErreurCompte, type Envoyer, type Ouverture } from '../community/compteTelephone.ts';
+import { Echanges, type Discussions } from '../community/echanges.ts';
+import { creerSalonsDemo } from '../community/salonsDemo.ts';
 import { creerEnvoyer } from '../community/envoiHttp.ts';
 import { fill, type Dict } from '../i18n/index.ts';
 import { deviceRandom } from '../platform/random.ts';
@@ -26,13 +28,24 @@ export const compte = new CompteTelephone({
   appareil: Math.min(width, height) >= 600 || (Platform.OS === 'ios' && Platform.isPad) ? 'tablette' : 'telephone',
 });
 
+/** Publications, salons et modération : mêmes adresses et même connexion que le compte. */
+export const echanges = new Echanges((methode, chemin, corps) => compte.connecte(methode, chemin, corps));
+
+let profilDemo = { nom: 'Moi', avatar: '🌸', couleur: '#5034A3' };
+const salonsDemo = creerSalonsDemo(() => profilDemo);
+export const choisirProfilDemo = (p: typeof profilDemo) => {
+  profilDemo = p;
+};
+/** Mêmes écrans de discussion avec ou sans serveur ; sans serveur, tout reste sur ce téléphone. */
+export const discussions: Discussions = DEMONSTRATION ? salonsDemo : echanges;
+
 export function texteErreur(t: Dict, e: unknown): string {
   const x = t.compte.erreurs;
   if (!(e instanceof ErreurCompte)) return x.interne;
   if (e.motif === 'trop_essais') return fill(x.trop_essais, { temps: e.attendre >= 60 ? `${Math.ceil(e.attendre / 60)} min` : `${e.attendre} s` });
   const raisons: Record<string, string> = { ...t.communaute.refus, equipe: x.equipe };
   if (e.motif === 'texte_refuse') return raisons[e.raison ?? ''] ?? x.demande_invalide;
-  return (x as Record<string, string>)[e.motif] ?? x.interne;
+  return ({ ...x, ...t.echanges.erreurs } as Record<string, string>)[e.motif] ?? x.interne;
 }
 
 /** Donnée du serveur relue à chaque passage sur l'écran. Une coupure garde la dernière version affichée. */

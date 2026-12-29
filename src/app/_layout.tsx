@@ -13,6 +13,9 @@ import { useSynchroRappels } from '../state/synchroRappels';
 /** Écrans remplis de messages inventés : fermés dès que l'application parle à un vrai serveur. */
 const ECRANS_DEMONSTRATION = ['cercle/[id]', 'publication/[id]', 'signaler/[id]', 'on-en-parle', 'publier', 'publication-envoyee', 'profil-communaute', 'enregistrements', 'admin'];
 
+/** Écrans qui n'ont de sens qu'avec un serveur. Les salons (salon/…) marchent aussi en démonstration. */
+const ECRANS_EN_LIGNE = ['fil', 'equipe'];
+
 function Root() {
   const s = useSession();
   useSynchroRappels();
@@ -37,6 +40,9 @@ function Root() {
         </Stack.Protected>
         <Stack.Protected guard={!DEMONSTRATION}>
           <Stack.Screen name="compte" />
+          {ECRANS_EN_LIGNE.map((name) => (
+            <Stack.Screen key={name} name={name} />
+          ))}
         </Stack.Protected>
       </Stack>
     </View>

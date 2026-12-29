@@ -2,7 +2,7 @@
 export const compteFr = {
   essai: 'Essai local : comptes fictifs seulement. N’écris rien de vrai sur toi.',
   adresseInvalide: 'L’adresse du serveur d’essai n’est pas valable. Elle doit ressembler à http://192.168.1.20:4100, sur ton réseau.',
-  accueil: 'Essai local : tu peux créer un compte fictif. Les publications ne sont pas encore ouvertes.',
+  accueil: 'Essai local : crée un compte fictif, lis, écris et discute dans les salons.',
   accueilBouton: 'Ouvrir la communauté',
   aucun: {
     titre: 'Ton compte de communauté',
@@ -24,7 +24,7 @@ export const compteFr = {
   suspendu: 'Ton compte est suspendu. Tu peux encore le consulter, l’exporter, retirer ton profil ou supprimer le compte.',
   sansAcces: 'Aucun espace n’est ouvert pour ce compte. Tu peux toujours le gérer.',
   espaceAdo: 'L’espace 13-17 ans n’est pas encore ouvert. Tu peux préparer ton profil.',
-  bientot: 'Les publications et les discussions ne sont pas encore ouvertes. Personne ne voit ton profil pour le moment.',
+  bientot: 'Ton profil n’apparaît que sur les textes que tu publies sous ton nom.',
   creer: {
     titre: 'Créer un compte',
     texte: 'Pendant les essais, il faut une invitation. Elle sert une seule fois.',
@@ -124,7 +124,7 @@ export const compteFr = {
   supprimer: {
     bouton: 'Supprimer mon compte en ligne',
     titre: 'Supprimer mon compte en ligne',
-    parti: 'Ton profil en ligne, tes favoris, tes téléphones reliés, ton code de récupération et l’historique sont supprimés tout de suite, pour toujours.',
+    parti: 'Ton profil en ligne, tes publications, tes réponses, tes messages, tes réactions, tes favoris, tes téléphones reliés et ton code de récupération sont supprimés tout de suite, pour toujours.',
     reste: 'Ton calendrier, ton journal, ta phrase de 12 mots et le code de l’application restent sur ce téléphone.',
     confirme: 'Je comprends que personne ne pourra retrouver ce compte',
     suite: 'Continuer',
@@ -147,7 +147,7 @@ export const compteFr = {
     groupes_faux: 'Ces groupes ne correspondent pas. Vérifie ce que tu as noté.',
     connexion_requise: 'Ce téléphone n’est plus relié à ton compte.',
     deja_connecte: 'Ce téléphone est déjà relié à un compte.',
-    introuvable: 'Cette demande n’existe plus. Recommence.',
+    introuvable: 'Ce n’est plus disponible. Reviens en arrière et recommence.',
     chiffres_differents: 'Les chiffres ont changé. Refuse et recommence.',
     code_a_confirmer: 'Confirme d’abord ton code de récupération.',
     compte_suspendu: 'Ton compte est suspendu.',

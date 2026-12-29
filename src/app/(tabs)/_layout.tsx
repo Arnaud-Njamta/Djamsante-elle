@@ -26,7 +26,8 @@ export default function TabsLayout() {
         tabBarActiveTintColor: p.primary,
         tabBarInactiveTintColor: p.muted,
         tabBarStyle: { backgroundColor: p.surface, borderTopColor: p.line, minHeight: 64 },
-        tabBarLabelStyle: { fontFamily: font.bold, fontSize: 12 },
+        tabBarLabelStyle: { fontFamily: font.bold, fontSize: 11 },
+        tabBarItemStyle: { paddingHorizontal: 0 },
       }}
     >
       <Tabs.Screen name="accueil" options={{ title: t.tabs.accueil, tabBarIcon: icon('home') }} />

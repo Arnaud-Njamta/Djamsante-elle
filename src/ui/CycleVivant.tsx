@@ -51,6 +51,8 @@ export function SceneFond({ scene, children, height, largeur, style }: { scene: 
       {discret ? null : (
         <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] }) }, { rotate: v.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '1.2deg'] }) }] }]}>
           <Image source={IMAGES[scene]} style={largeur ? { position: 'absolute', top: 0, left: 0, right: 0, height: largeur * 1.2 } : StyleSheet.absoluteFill} contentFit="cover" contentPosition="top" transition={reduit ? 0 : 700} accessibilityElementsHidden importantForAccessibility="no" />
+          {/* Le bas de l'image se fond dans la teinte : aucune coupure sur un écran très haut. */}
+          {largeur ? <LinearGradient colors={[`${TEINTES[scene]}00`, TEINTES[scene]]} style={{ position: 'absolute', left: 0, right: 0, top: largeur * 0.75, height: largeur * 0.46 }} /> : null}
         </Animated.View>
       )}
       {children}

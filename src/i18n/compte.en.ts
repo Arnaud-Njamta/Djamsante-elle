@@ -3,7 +3,7 @@ import type { compteFr } from './compte.fr.ts';
 export const compteEn: typeof compteFr = {
   essai: 'Local trial: made-up accounts only. Do not write anything real about yourself.',
   adresseInvalide: 'The trial server address is not valid. It should look like http://192.168.1.20:4100, on your own network.',
-  accueil: 'Local trial: you can create a made-up account. Posts are not open yet.',
+  accueil: 'Local trial: create a made-up account, read, write and chat in the rooms.',
   accueilBouton: 'Open the community',
   aucun: {
     titre: 'Your community account',
@@ -25,7 +25,7 @@ export const compteEn: typeof compteFr = {
   suspendu: 'Your account is suspended. You can still view it, export it, remove your profile or delete the account.',
   sansAcces: 'No space is open for this account. You can still manage it.',
   espaceAdo: 'The 13–17 space is not open yet. You can prepare your profile.',
-  bientot: 'Posts and discussions are not open yet. Nobody can see your profile for now.',
+  bientot: 'Your profile only appears on texts you publish under your name.',
   creer: {
     titre: 'Create an account',
     texte: 'During the trial you need an invitation. It works only once.',
@@ -125,7 +125,7 @@ export const compteEn: typeof compteFr = {
   supprimer: {
     bouton: 'Delete my online account',
     titre: 'Delete my online account',
-    parti: 'Your online profile, favourites, linked phones, recovery code and history are deleted right away, forever.',
+    parti: 'Your online profile, posts, replies, messages, reactions, favourites, linked phones and recovery code are deleted right away, forever.',
     reste: 'Your calendar, journal, 12-word phrase and app code stay on this phone.',
     confirme: 'I understand that nobody can get this account back',
     suite: 'Continue',
@@ -148,7 +148,7 @@ export const compteEn: typeof compteFr = {
     groupes_faux: 'These groups do not match. Check what you wrote down.',
     connexion_requise: 'This phone is no longer linked to your account.',
     deja_connecte: 'This phone is already linked to an account.',
-    introuvable: 'This request no longer exists. Start again.',
+    introuvable: 'This is no longer available. Go back and try again.',
     chiffres_differents: 'The digits have changed. Refuse and start again.',
     code_a_confirmer: 'Confirm your recovery code first.',
     compte_suspendu: 'Your account is suspended.',

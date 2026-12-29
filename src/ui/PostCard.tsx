@@ -1,7 +1,7 @@
 // Carte d'une voix de la communauté. Aucun compteur de popularité : on voit seulement ses propres réactions.
 import { Feather } from '@expo/vector-icons';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Text, View } from 'react-native';
+import { Pressable, Animated, Text, View } from 'react-native';
 import { cercleById, REACTIONS, type Auteur, type Publication, type Reaction } from '../community/api.ts';
 import { fill } from '../i18n/index.ts';
 import { useSession } from '../state/session';
@@ -112,15 +112,18 @@ export function PostCard({ post, onOpen, onReact, onMore, saved, onSave, full, p
   const nbRep = post.reponses.filter((r) => r.statut === 'publie').length;
   const live = post.statut === 'publie' && !preview;
   return (
-    <Card onPress={onOpen} label={post.titre ?? post.texte.slice(0, 60)}>
+    <Card>
       <AuthorLine a={post.auteur} date={post.date} extra={cercle ? `${cercle.emoji} ${s.cercles[cercle.id].titre}` : undefined} />
       <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
         <Pill label={s.natures[post.nature]} tone={post.nature === 'question' ? 'lavender' : post.nature === 'astuce' ? 'mint' : 'period'} />
         {post.mienne && post.statut !== 'publie' ? <Pill label={s.statuts[post.statut]} tone={post.statut === 'en_attente' ? 'lavender' : 'period'} /> : null}
         {post.demo && !post.mienne ? <Pill label={t.actualites.exemple} /> : null}
       </View>
-      {post.titre ? <Txt variant="h2">{post.titre}</Txt> : null}
-      <Txt style={full ? { fontSize: Math.round(17 * L.scale), lineHeight: Math.round(27 * L.scale) } : undefined}>{full || post.texte.length < 280 ? post.texte : `${post.texte.slice(0, 260).trim()}…`}</Txt>
+      {/* Seul le texte ouvre la page : une carte entière cliquable cacherait ses boutons aux lecteurs d'écran. */}
+      <Pressable onPress={onOpen} disabled={!onOpen} accessibilityRole={onOpen ? 'button' : undefined} style={{ gap: 6 }}>
+        {post.titre ? <Txt variant="h2">{post.titre}</Txt> : null}
+        <Txt style={full ? { fontSize: Math.round(17 * L.scale), lineHeight: Math.round(27 * L.scale) } : undefined}>{full || post.texte.length < 280 ? post.texte : `${post.texte.slice(0, 260).trim()}…`}</Txt>
+      </Pressable>
       {post.motif && post.mienne ? <Txt variant="small" color={p.period}>{fill(s.motifEquipe, { motif: post.motif })}</Txt> : null}
       {post.mienne && post.soutenue && !post.demo ? (
         <View style={{ backgroundColor: p.lavender, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 }}>

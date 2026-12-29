@@ -1,6 +1,7 @@
 import type { Dict } from './fr.ts';
 import { socialEn } from './social.en.ts';
 import { compteEn } from './compte.en.ts';
+import { echangesEn } from './echanges.en.ts';
 import { suiviEn } from './suivi.en.ts';
 
 export const en: Dict = {
@@ -343,6 +344,7 @@ export const en: Dict = {
   social: socialEn,
   compte: compteEn,
   suivi: suiviEn,
+  echanges: echangesEn,
   tabs: { accueil: 'Home', cycle: 'My cycle', communaute: 'Community', assistant: 'Assistant', apprendre: 'Magazine', profil: 'Profile' },
   accueil: {
     eyebrow: 'Your space',

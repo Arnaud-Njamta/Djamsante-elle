@@ -76,10 +76,11 @@ export function Segmented<T extends string>({ value, onChange, options, tone = '
             accessibilityState={{ selected: on }}
             accessibilityLabel={o.label}
             pressedScale={0.96}
-            containerStyle={{ flex: 1 }}
+            containerStyle={options.length < 4 ? { flex: 1 } : { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' }}
             style={{ minHeight: L.tablet ? 48 : 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, backgroundColor: on ? active : 'transparent', paddingHorizontal: 6 }}
           >
-            {o.icon ? <Feather name={o.icon} size={15} color={on ? '#FFFFFF' : p.muted} /> : null}
+            {/* À quatre choix sur un téléphone, les mots passent avant les icônes. */}
+            {o.icon && (L.tablet || options.length < 4) ? <Feather name={o.icon} size={15} color={on ? '#FFFFFF' : p.muted} /> : null}
             <Text numberOfLines={1} style={{ fontFamily: font.extrabold, fontSize: L.tablet ? 15 : 13, color: on ? '#FFFFFF' : p.muted }}>
               {o.label}
             </Text>

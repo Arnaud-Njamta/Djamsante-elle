@@ -5,6 +5,7 @@ import { after, before, beforeEach, test } from 'node:test';
 import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
 import { CompteTelephone, ErreurCompte, type Envoyer } from '../../src/community/compteTelephone.ts';
+import { Echanges } from '../../src/community/echanges.ts';
 import { ouvrirBase } from '../src/commun/base.ts';
 import { Limites } from '../src/commun/limites.ts';
 import { DOSSIER_SQL, migrer } from '../src/commun/migrations.ts';
@@ -170,4 +171,55 @@ test('parcours : réponse perdue pendant la suppression, recommencer termine sur
   await assert.rejects(x.t.supprimerCompte(), motif('connexion_requise'));
   await x.t.oublier();
   assert.equal(x.coffre.size, 0);
+});
+
+async function personne(acces: 'adulte' | 'moderatrice' | 'responsable', pseudonyme?: string) {
+  const { t } = telephone();
+  await t.confirmerCode(groupes(await t.creer(await creerInvitation(vers(nom), acces))), true);
+  const e = new Echanges((methode, chemin, corps) => t.connecte(methode, chemin, corps));
+  if (pseudonyme) {
+    await t.changerProfil({ public: true, pseudonyme, nomAffiche: null, avatar: '🌸', couleur: '#5034A3', bio: null });
+    await e.accepterCharte();
+  }
+  return { t, e };
+}
+
+test('parcours : deux femmes écrivent, répondent, modifient et suppriment dans le fil', async () => {
+  const awa = await personne('adulte', 'Awa du fil'), fatou = await personne('adulte', 'Fatou du fil');
+  const publie = await awa.e.publier({ categorie: 'douleurs', sousTheme: null, nature: 'question', titre: 'Au travail', texte: 'Comment faites-vous les jours difficiles ?', anonyme: true });
+  const vue = (await fatou.e.fil({ q: 'jours difficiles' })).publications[0]!;
+  assert.deepEqual([vue.id, vue.auteur?.nom, vue.auteur?.anonyme, vue.mienne], [publie.id, null, true, false]);
+  await fatou.e.repondre(publie.id, 'Une bouillotte et une collègue prévenue.', false, null);
+  assert.deepEqual(await fatou.e.reagir(publie.id, ['soutien']), ['soutien']);
+  assert.deepEqual((await awa.e.publication(publie.id)).publication.reactionsRecues, ['soutien']);
+  await awa.e.modifier(publie.id, 'Au travail', 'Comment faites-vous au bureau ?', vue.version);
+  assert.equal((await fatou.e.publication(publie.id)).publication.modifiee, true);
+  await assert.rejects(awa.e.modifier(publie.id, null, 'Encore', vue.version), motif('version_changee'));
+  await awa.e.supprimer(publie.id);
+  const apres = await fatou.e.publication(publie.id);
+  assert.deepEqual([apres.publication.etat, apres.publication.texte, apres.reponses.length], ['supprimee', null, 1]);
+});
+
+test('parcours : le salon s’ouvre avec une modératrice, un message signalé est retiré puis jugé par une autre', async () => {
+  const awa = await personne('adulte', 'Awa du salon'), fatou = await personne('adulte', 'Fatou du salon');
+  const m = await personne('moderatrice'), r = await personne('responsable');
+  const { id } = await r.e.creerSalon({ categorie: 'bien_etre', titreFr: 'Le soir', titreEn: 'Evening', descriptionFr: 'Pour souffler.', descriptionEn: 'To unwind.', visibilite: 'description', entree: 'libre', ouvert: true });
+  await awa.e.entrer(id);
+  await fatou.e.entrer(id);
+  await assert.rejects(awa.e.ecrire(id, 'Bonsoir', null), motif('salon_lecture_seule'));
+  await m.e.prevoir(new Date(), new Date(Date.now() + 3_600_000));
+  const message = await awa.e.ecrire(id, 'Bonsoir à toutes', null);
+  const lu = await fatou.e.salon(id);
+  assert.ok(!lu.inchange && lu.messages.at(-1)?.texte === 'Bonsoir à toutes');
+  assert.equal((await fatou.e.salon(id, { revision: lu.revision })).inchange, true);
+  await fatou.e.signaler(message.id, 'autre');
+  const [aRelire] = await m.e.aRelire();
+  assert.equal(aRelire?.id, message.id);
+  await m.e.decider(message.id, aRelire!.version, 'retirer', 'autre');
+  await awa.e.recourir(message.id, 'Je disais seulement bonsoir.');
+  const [second] = await r.e.recours();
+  await assert.rejects(m.e.juger(second!.id, second!.version, 'maintenir'), motif('recours_independant'));
+  await r.e.juger(second!.id, second!.version, 'retablir');
+  assert.equal((await awa.e.miens())[0]?.etat, 'visible');
+  await assert.rejects(awa.e.aRelire(), motif('reserve_a_l_equipe'));
 });

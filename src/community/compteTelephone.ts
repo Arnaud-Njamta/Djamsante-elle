@@ -22,7 +22,7 @@ type Bilingue = { fr: string; en: string };
 export type Categorie = { id: string; emoji: string; couleur: string; pro: boolean; titre: Bilingue; description: Bilingue; sousThemes: { id: string; titre: Bilingue }[] };
 type Evenement = { type: string; le: string };
 /** `droits` : true, ou la raison du refus. Sert à l'affichage ; le serveur vérifie de toute façon. */
-export type MonCompte = { etat: EtatCompte; statut: 'actif' | 'suspendu'; espace: 'adulte' | 'ado' | null; droits: Record<string, true | string>; profil: ProfilEnLigne | null; evenements: Evenement[] };
+export type MonCompte = { etat: EtatCompte; statut: 'actif' | 'suspendu'; espace: 'adulte' | 'ado' | null; droits: Record<string, true | string>; profil: ProfilEnLigne | null; role: 'moderatrice' | 'responsable' | null; suspension: { motif: string; fin: string } | null; charte: string | null; evenements: Evenement[] };
 /** `ferme` : ce téléphone n'est plus relié (compte récupéré ailleurs, connexion fermée ou compte supprimé). */
 export type Ouverture = { etat: 'aucun' } | { etat: 'ferme' } | { etat: 'ouvert'; compte: MonCompte };
 export type ExportCommunaute = { format: string; compte: object; acces: object | null; profil: ProfilEnLigne | null; favoris: string[]; telephones: object[]; code: object | null; historique: Evenement[] };
@@ -61,7 +61,8 @@ export class CompteTelephone {
     throw new ErreurCompte(refus.erreur ?? 'interne', r.attendre, refus);
   }
 
-  private async connecte<T>(methode: Envoi['methode'], chemin: string, corps?: object): Promise<T> {
+  /** Demande signée par la connexion de ce téléphone. Sert aussi aux échanges (echanges.ts). */
+  async connecte<T>(methode: Envoi['methode'], chemin: string, corps?: object): Promise<T> {
     const secret = await this.d.coffre.get(CLES_COMPTE.active);
     if (!secret) throw new ErreurCompte('aucune_connexion');
     return this.appeler<T>({ methode, chemin, secret, ...(corps ? { corps } : {}) });

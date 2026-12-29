@@ -75,19 +75,19 @@ Une seule fonction décide (`src/droits/droits.ts`). Tout ce qui n'y est pas per
 
 - L'accès vient seulement du serveur. La seule méthode est `fictive`, donnée par `npm run inviter -- adulte`. La base refuse toute autre méthode.
 - Ce n'est **pas** une preuve d'âge : la vraie règle reste à décider.
-- Un rôle de l'équipe n'a aucun droit sur le compte d'une personne. Les comptes de l'équipe viendront avec le noyau de modération.
+- Un rôle de l'équipe n'a aucun droit sur le compte d'une personne. Les droits sur les textes sont dans [ECHANGES.md](ECHANGES.md).
 
 ## Profil et favoris
 
 - Pseudonyme de 2 à 24 caractères, avatar, couleur, bio et nom affiché facultatifs.
 - Numéros, liens, contacts, insultes et noms imitant l'équipe sont refusés dans chaque texte. Ce filtre se trompe parfois.
-- Deux personnes peuvent avoir le même pseudonyme. À décider avant l'affichage aux autres (lot 2B).
+- Un pseudonyme est unique, sans tenir compte des accents, des majuscules et des espaces : personne ne peut se faire passer pour une autre.
 - Les favoris sont facultatifs et visibles de la personne seule. Un favori comme « Contraception » reste une information sensible : le serveur la connaît.
 
 ## Export et suppression
 
 - L'export contient tout ce que le serveur garde sur la personne, sauf les empreintes techniques.
-- La suppression est immédiate et définitive : profil, favoris, téléphones, code et historique partent ensemble. L'invitation reste utilisée.
+- La suppression est immédiate et définitive : profil, textes, réactions, favoris, téléphones, code et historique partent ensemble. L'invitation reste utilisée.
 - Le serveur ne peut supprimer qu'un compte dont il présente une connexion ouverte.
 - Il n'existe pas encore de sauvegarde. Avant un hébergement, il faudra un journal des suppressions à rejouer après une restauration.
 

@@ -1,12 +1,19 @@
-// Onglet Communauté quand un serveur d'essai est réglé : le compte, sans aucun message inventé.
-import { router } from 'expo-router';
+// Onglet Communauté quand un serveur d'essai est réglé : le fil, les salons et son espace, sans aucun message inventé.
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { View } from 'react-native';
 import type { MonCompte } from '../community/compteTelephone.ts';
 import { ADRESSE, compte, useAction, useOuverture, useServeur } from '../state/compte';
 import { useSession } from '../state/session';
 import { Alerte, Echec, Pile } from './compte';
 import { Button, Card, Note, Pill, Screen, TopBar, Txt } from './components';
-import { Avatar, Chip } from './kit';
+import { BandeauScene } from './SceneImmersive';
+import { Charte } from './echanges';
+import { FilEnLigne } from './FilEnLigne';
+import { Avatar, Chip, Segmented } from './kit';
+import { ListeSalons } from './ListeSalons';
+import { MesTextes, Protections } from './MonEspace';
+import { fill } from '../i18n/index.ts';
 
 export function EspaceEnLigne() {
   const s = useSession();
@@ -50,14 +57,14 @@ export function EspaceEnLigne() {
     return (
       <Pile>
         {erreur ? <Echec erreur={erreur} recharger={recharger} /> : null}
-        <CompteOuvert moi={vue.compte} />
+        <CompteOuvert moi={vue.compte} recharger={recharger} />
       </Pile>
     );
   };
 
   return (
     <Screen header={<TopBar onHelp={() => router.push('/aide')} onQuickExit={s.quickExit} />}>
-      <Txt variant="title">{t.tabs.communaute}</Txt>
+      <BandeauScene scene="ensemble" titre={t.echanges.titre} texte={t.echanges.accroche} />
       <Note tone="warning" icon="tool">
         {c.essai}
       </Note>
@@ -66,23 +73,72 @@ export function EspaceEnLigne() {
   );
 }
 
-function CompteOuvert({ moi }: { moi: MonCompte }) {
+type Vue = 'fil' | 'salons' | 'moi';
+
+function CompteOuvert({ moi, recharger }: { moi: MonCompte; recharger: () => Promise<void> }) {
   const { t } = useSession();
   const c = t.compte;
-  const p = moi.profil;
-  const modifiable = moi.droits.modifier_profil === true;
-  return (
-    <Pile>
-      {moi.etat === 'code_a_confirmer' ? (
+  const e = t.echanges;
+  const params = useLocalSearchParams<{ vue?: Vue }>();
+  const [vue, setVue] = useState<Vue>(params.vue === 'salons' || params.vue === 'moi' ? params.vue : 'fil');
+  const lit = moi.droits.lire_echanges === true;
+  if (moi.etat === 'code_a_confirmer')
+    return (
+      <Pile>
         <Card>
           <Txt variant="h2">{c.incomplet.titre}</Txt>
           <Txt variant="muted">{c.incomplet.texte}</Txt>
           <Button label={c.incomplet.bouton} icon="key" onPress={() => router.push('/compte/code')} />
         </Card>
-      ) : (
-        <Note icon="info">{moi.statut === 'suspendu' ? c.suspendu : !moi.espace ? c.sansAcces : moi.espace === 'ado' ? c.espaceAdo : c.bientot}</Note>
-      )}
-      {p || modifiable ? (
+        <MonEspace moi={moi} />
+      </Pile>
+    );
+  if (!lit) {
+    const s = moi.suspension;
+    const motifs = t.social.signaler.motifs;
+    return (
+      <Pile>
+        <Note icon="info">
+          {moi.statut === 'suspendu' ? (s ? fill(e.moi.suspendu, { date: new Date(s.fin).toLocaleDateString(), motif: motifs[s.motif as keyof typeof motifs].label.toLowerCase() }) : c.suspendu) : moi.espace === 'ado' ? c.espaceAdo : c.sansAcces}
+        </Note>
+        <MonEspace moi={moi} />
+      </Pile>
+    );
+  }
+  if (!moi.role && !moi.profil)
+    return (
+      <Card>
+        <Txt variant="h2">{e.profilDabord.titre}</Txt>
+        <Txt variant="muted">{e.profilDabord.texte}</Txt>
+        <Button label={e.profilDabord.bouton} icon="user" onPress={() => router.push('/compte/profil')} />
+        <Button label={c.gestion.titre} kind="ghost" icon="settings" onPress={() => router.push('/compte')} />
+      </Card>
+    );
+  if (!moi.role && !moi.charte) return <Charte apres={recharger} />;
+  return (
+    <Pile>
+      {moi.role ? <Button label={e.moderation.titre} icon="shield" onPress={() => router.push('/equipe')} /> : null}
+      <Segmented<Vue>
+        value={vue}
+        onChange={setVue}
+        options={[
+          { value: 'fil', label: e.onglets.fil, icon: 'message-square' },
+          { value: 'salons', label: e.onglets.salons, icon: 'users' },
+          { value: 'moi', label: e.onglets.moi, icon: 'user' },
+        ]}
+      />
+      {vue === 'fil' ? <FilEnLigne equipe={!!moi.role} /> : vue === 'salons' ? <ListeSalons /> : <MonEspace moi={moi} />}
+    </Pile>
+  );
+}
+
+function MonEspace({ moi }: { moi: MonCompte }) {
+  const { t } = useSession();
+  const c = t.compte;
+  const p = moi.profil;
+  return (
+    <Pile>
+      {p || moi.droits.modifier_profil === true ? (
         <Card>
           <Txt variant="h2">{c.profil.titre}</Txt>
           {p ? (
@@ -100,7 +156,9 @@ function CompteOuvert({ moi }: { moi: MonCompte }) {
           <Button label={p ? c.profil.modifier : c.profil.creer} kind="secondary" icon="edit-3" onPress={() => router.push('/compte/profil')} />
         </Card>
       ) : null}
+      <MesTextes />
       {moi.droits.choisir_favoris === true ? <Favoris /> : null}
+      {moi.role ? null : <Protections />}
       <Button label={c.gestion.titre} kind="secondary" icon="settings" onPress={() => router.push('/compte')} />
     </Pile>
   );
