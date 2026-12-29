@@ -4,6 +4,8 @@ import type { SqlDb } from './sql.ts';
 import type { CivilDate } from '../domain/dates.ts';
 import { overlaps, type Periode } from '../domain/cycles.ts';
 import type { PremieresRegles, TypeProfil } from '../domain/profile.ts';
+import type { Situation } from '../domain/prevision.ts';
+import { RAPPELS_DEFAUT, type Rappel, type TypeRappel } from '../domain/rappels.ts';
 import type { EffetActivites, Flux, JourFlux, Ressenti, Signal, Symptome } from '../domain/signals.ts';
 
 export type Profil = {
@@ -25,6 +27,10 @@ export type Profil = {
   diagnostics?: string[] | null;
   /** Choix de ne voir aucune date estimée (C6) ; absent = visible. */
   masquer_estimation?: boolean;
+  /** Grossesse, après une naissance, périménopause : change ou suspend la prévision. */
+  situation?: Situation | null;
+  /** Afficher la période fertile estimée (adultes seulement) ; absent = masquée. */
+  periode_fertile?: boolean;
 };
 
 export const JOURNAL_MAX = 2000;
@@ -72,8 +78,8 @@ export class Repository {
 
   // --- Profil (une seule ligne) ---
   async getProfil(): Promise<Profil | null> {
-    const [row] = await this.db.all<Omit<Profil, 'mode_discret' | 'diagnostics' | 'masquer_estimation'> & { mode_discret: number; diagnostics: string | null; masquer_estimation: number }>('SELECT * FROM profil LIMIT 1;');
-    return row ? { ...row, mode_discret: !!row.mode_discret, masquer_estimation: !!row.masquer_estimation, diagnostics: row.diagnostics ? (JSON.parse(row.diagnostics) as string[]) : null } : null;
+    const [row] = await this.db.all<Omit<Profil, 'mode_discret' | 'diagnostics' | 'masquer_estimation' | 'periode_fertile'> & { mode_discret: number; diagnostics: string | null; masquer_estimation: number; periode_fertile: number }>('SELECT * FROM profil LIMIT 1;');
+    return row ? { ...row, mode_discret: !!row.mode_discret, masquer_estimation: !!row.masquer_estimation, periode_fertile: !!row.periode_fertile, diagnostics: row.diagnostics ? (JSON.parse(row.diagnostics) as string[]) : null } : null;
   }
 
   async saveProfil(p: Omit<Profil, 'id'>): Promise<Profil> {
@@ -95,20 +101,22 @@ export class Repository {
       p.contraception ?? null,
       p.diagnostics?.length ? JSON.stringify(p.diagnostics) : null,
       p.masquer_estimation ? 1 : 0,
+      p.situation ?? null,
+      p.periode_fertile ? 1 : 0,
     ];
     if (existing) {
       await this.db.run(
-        `UPDATE profil SET pseudo=?, annee_naissance=?, premieres_regles=?, type_profil=?, regularite=?, douleurs=?, sujet_interet=?, langue=?, theme=?, mode_discret=?, duree_cycle_habituelle=?, duree_regles_habituelle=?, contraception=?, diagnostics=?, masquer_estimation=?, modifie_le=? WHERE id=?;`,
+        `UPDATE profil SET pseudo=?, annee_naissance=?, premieres_regles=?, type_profil=?, regularite=?, douleurs=?, sujet_interet=?, langue=?, theme=?, mode_discret=?, duree_cycle_habituelle=?, duree_regles_habituelle=?, contraception=?, diagnostics=?, masquer_estimation=?, situation=?, periode_fertile=?, modifie_le=? WHERE id=?;`,
         [...v, now, existing.id],
       );
-      return { ...p, masquer_estimation: !!p.masquer_estimation, id: existing.id };
+      return { ...p, masquer_estimation: !!p.masquer_estimation, periode_fertile: !!p.periode_fertile, id: existing.id };
     }
     const id = this.uuid();
     await this.db.run(
-      `INSERT INTO profil (pseudo, annee_naissance, premieres_regles, type_profil, regularite, douleurs, sujet_interet, langue, theme, mode_discret, duree_cycle_habituelle, duree_regles_habituelle, contraception, diagnostics, masquer_estimation, id, cree_le, modifie_le) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?);`,
+      `INSERT INTO profil (pseudo, annee_naissance, premieres_regles, type_profil, regularite, douleurs, sujet_interet, langue, theme, mode_discret, duree_cycle_habituelle, duree_regles_habituelle, contraception, diagnostics, masquer_estimation, situation, periode_fertile, id, cree_le, modifie_le) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?);`,
       [...v, id, now, now],
     );
-    return { ...p, masquer_estimation: !!p.masquer_estimation, id };
+    return { ...p, masquer_estimation: !!p.masquer_estimation, periode_fertile: !!p.periode_fertile, id };
   }
 
   // --- Saisies en cours (C2) : texte pas encore enregistré, chiffré comme le reste ---
@@ -311,6 +319,23 @@ export class Repository {
     await this.db.run('DELETE FROM ressenti WHERE date=?;', [date]);
   }
 
+  // --- Rappels (lot 3) ---
+  async listRappels(): Promise<Rappel[]> {
+    const rows = await this.db.all<{ type: TypeRappel; actif: number; heure: string; avance: number }>('SELECT type, actif, heure, avance FROM rappel;');
+    return RAPPELS_DEFAUT.map((d) => {
+      const r = rows.find((x) => x.type === d.type);
+      return r ? { type: r.type, actif: !!r.actif, heure: r.heure, avance: r.avance } : d;
+    });
+  }
+
+  async saveRappel(r: Rappel) {
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(r.heure)) throw new Error('heure_invalide');
+    await this.db.run(
+      'INSERT INTO rappel (type, actif, heure, avance, modifie_le) VALUES (?,?,?,?,?) ON CONFLICT(type) DO UPDATE SET actif=excluded.actif, heure=excluded.heure, avance=excluded.avance, modifie_le=excluded.modifie_le;',
+      [r.type, r.actif ? 1 : 0, r.heure, r.avance, this.nowUtc()],
+    );
+  }
+
   // --- Consentements (historique conservé : on ajoute, on ne modifie pas) ---
   async setConsent(type: 'ia' | 'ia_suivi' | 'sauvegarde' | 'parental' | 'statistiques', accorde: boolean) {
     const now = this.nowUtc();
@@ -359,6 +384,7 @@ export class Repository {
       brouillons: await this.listBrouillons(),
       enregistrements: await this.listEnregistrements(),
       saisies_en_cours: (await this.db.all<{ cle: string; contenu: string; modifie_le: string }>('SELECT cle, contenu, modifie_le FROM saisie_en_cours ORDER BY cle;')).map((x) => ({ ...x, contenu: JSON.parse(x.contenu) as unknown })),
+      rappels: await this.listRappels(),
       consentements: await this.db.all('SELECT type, accorde, date FROM consentement ORDER BY date;'),
       signaux: await this.db.all('SELECT type, niveau, version_regles, date_detection, vu_le FROM signal ORDER BY date_detection;'),
     };

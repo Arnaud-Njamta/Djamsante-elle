@@ -8,7 +8,7 @@ export const RULES_VERSION = '2026-12-14-provisoire';
 
 export type Flux = 'leger' | 'moyen' | 'abondant' | 'tres_abondant';
 export type EffetActivites = 'aucun' | 'ralenti' | 'arret' | 'absence';
-export const SYMPTOMES = ['maux_de_tete', 'ballonnements', 'acne', 'nausees', 'pertes', 'malaise', 'vertiges', 'fievre'] as const;
+export const SYMPTOMES = ['maux_de_tete', 'ballonnements', 'acne', 'nausees', 'pertes', 'malaise', 'vertiges', 'fievre', 'seins_sensibles', 'mal_de_dos', 'jambes_lourdes', 'envies', 'digestion', 'bouffees_chaleur'] as const;
 export type Symptome = (typeof SYMPTOMES)[number];
 
 export type Ressenti = {

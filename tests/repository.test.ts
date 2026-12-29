@@ -157,8 +157,8 @@ test('migration 4 : une base V4 existante garde ses données et reçoit les ajou
   const { raw, db, repo } = await setup();
   await repo.saveJournal({ date: '2026-12-14', texte: 'avant', humeur: null, etiquettes: [], question: null });
   // Ramène la base à la version 3, comme un téléphone qui n'a pas encore reçu le lot 1.
-  raw.exec('DROP TABLE saisie_en_cours; ALTER TABLE profil DROP COLUMN masquer_estimation; PRAGMA user_version = 3;');
-  assert.equal(await migrate(db), 4);
+  raw.exec('DROP TABLE saisie_en_cours; ALTER TABLE profil DROP COLUMN masquer_estimation; ALTER TABLE profil DROP COLUMN situation; ALTER TABLE profil DROP COLUMN periode_fertile; DROP TABLE rappel; PRAGMA user_version = 3;');
+  assert.equal(await migrate(db), SCHEMA_VERSION);
   assert.equal((await repo.listJournal())[0].texte, 'avant');
   assert.equal((await db.all('SELECT * FROM saisie_en_cours;')).length, 0);
   assert.ok((await db.all<{ name: string }>('PRAGMA table_info(profil);')).some((c) => c.name === 'masquer_estimation'));

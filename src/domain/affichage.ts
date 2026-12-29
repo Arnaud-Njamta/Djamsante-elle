@@ -1,6 +1,4 @@
-// Choix d'affichage de l'utilisatrice (C6). Le calcul lui-même reste dans cycles.ts et ne change pas.
-import type { Forecast } from './cycles.ts';
-
-export function previsionAffichee(f: Forecast | null, masquer: boolean | undefined): Forecast | null {
+// Choix d'affichage de l'utilisatrice (C6). Le calcul lui-même ne change pas : on ne montre simplement aucune date estimée.
+export function previsionAffichee<T>(f: T | null, masquer: boolean | undefined): T | null {
   return masquer ? null : f;
 }

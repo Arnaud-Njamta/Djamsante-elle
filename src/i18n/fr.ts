@@ -1,6 +1,7 @@
 // Textes en français : tutoiement, phrases courtes, jamais de diagnostic (section 5, « Contenus »).
 import { socialFr } from './social.fr.ts';
 import { compteFr } from './compte.fr.ts';
+import { suiviFr } from './suivi.fr.ts';
 
 export const fr = {
   brand: 'DjamSanté',
@@ -344,6 +345,7 @@ export const fr = {
   },
   social: socialFr,
   compte: compteFr,
+  suivi: suiviFr,
   tabs: { accueil: 'Accueil', cycle: 'Mon cycle', communaute: 'Communauté', assistant: 'Assistant', apprendre: 'Magazine', profil: 'Profil' },
   accueil: {
     eyebrow: 'Ton espace',
@@ -451,6 +453,12 @@ export const fr = {
       malaise: 'Malaise',
       vertiges: 'Vertiges',
       fievre: 'Fièvre',
+      seins_sensibles: 'Seins sensibles',
+      mal_de_dos: 'Mal de dos',
+      jambes_lourdes: 'Jambes lourdes',
+      envies: 'Envies de manger',
+      digestion: 'Digestion perturbée',
+      bouffees_chaleur: 'Bouffées de chaleur',
     },
     effet: 'Effet sur mes activités',
     effetAucun: 'Aucun',

@@ -1,6 +1,7 @@
 import type { Dict } from './fr.ts';
 import { socialEn } from './social.en.ts';
 import { compteEn } from './compte.en.ts';
+import { suiviEn } from './suivi.en.ts';
 
 export const en: Dict = {
   brand: 'DjamSanté',
@@ -341,6 +342,7 @@ export const en: Dict = {
   },
   social: socialEn,
   compte: compteEn,
+  suivi: suiviEn,
   tabs: { accueil: 'Home', cycle: 'My cycle', communaute: 'Community', assistant: 'Assistant', apprendre: 'Magazine', profil: 'Profile' },
   accueil: {
     eyebrow: 'Your space',
@@ -448,6 +450,12 @@ export const en: Dict = {
       malaise: 'Fainting',
       vertiges: 'Dizziness',
       fievre: 'Fever',
+      seins_sensibles: 'Tender breasts',
+      mal_de_dos: 'Back pain',
+      jambes_lourdes: 'Heavy legs',
+      envies: 'Food cravings',
+      digestion: 'Upset digestion',
+      bouffees_chaleur: 'Hot flushes',
     },
     effet: 'Effect on my activities',
     effetAucun: 'None',

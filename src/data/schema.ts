@@ -127,6 +127,19 @@ const MIGRATIONS: string[] = [
   );
   ALTER TABLE profil ADD COLUMN masquer_estimation INTEGER NOT NULL DEFAULT 0;
   `,
+  // Version 5 (lot 3), ajouts seulement : situation (grossesse, périménopause…), choix d'afficher la période
+  // fertile, et rappels. Les rappels restent dans la base chiffrée ; le système n'en connaît que l'heure.
+  `
+  ALTER TABLE profil ADD COLUMN situation TEXT CHECK (situation IN ('aucune','grossesse','apres_naissance','perimenopause'));
+  ALTER TABLE profil ADD COLUMN periode_fertile INTEGER NOT NULL DEFAULT 0;
+  CREATE TABLE rappel (
+    type TEXT PRIMARY KEY CHECK (type IN ('regles','ressenti','comprime')),
+    actif INTEGER NOT NULL DEFAULT 0,
+    heure TEXT NOT NULL,
+    avance INTEGER NOT NULL DEFAULT 2 CHECK (avance BETWEEN 0 AND 7),
+    modifie_le TEXT NOT NULL
+  );
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;
