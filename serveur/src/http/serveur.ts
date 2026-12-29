@@ -1,4 +1,5 @@
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
+import { Debit } from '../commun/debit.ts';
 import { estAdressePrivee } from '../commun/reseau.ts';
 
 /** Volontairement pauvre : ni adresse IP, ni adresse complète, ni en-tête, ni texte, ni message d'erreur. */
@@ -17,6 +18,10 @@ export function creerServeur({ baseRepond, journal }: Dependances): FastifyInsta
     return entetes(rep).code(500).send({ erreur: 'interne' });
   };
 
+  // Un salon ouvert demande 12 appels par minute. L'adresse a plus de marge : un opérateur mobile y met beaucoup de monde.
+  const parAppareil = new Debit(300, 3);
+  const parAdresse = new Debit(3000, 50);
+
   const app = Fastify({
     logger: false,
     trustProxy: false,
@@ -30,6 +35,9 @@ export function creerServeur({ baseRepond, journal }: Dependances): FastifyInsta
   app.addHook('onRequest', async (q, rep) => {
     entetes(rep);
     if (!estAdressePrivee(q.socket.remoteAddress)) return rep.code(403).send({ erreur: 'interdit' });
+    const connexion = q.headers.authorization;
+    const attente = parAdresse.prendre(q.socket.remoteAddress ?? '') || (connexion ? parAppareil.prendre(connexion) : 0);
+    if (attente) return rep.code(429).header('retry-after', String(attente)).send({ erreur: 'trop_essais' });
   });
   app.addHook('onResponse', async (q, rep) => {
     const type = types.get(q);

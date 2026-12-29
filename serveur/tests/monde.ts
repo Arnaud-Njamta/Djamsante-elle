@@ -23,6 +23,9 @@ export class Monde {
   async ouvrir() {
     await executer(admin, `CREATE DATABASE ${this.nom}`);
     await migrer(vers(this.nom), MOT, DOSSIER_SQL);
+    await this.rouvrir();
+  }
+  async rouvrir() {
     this.base = ouvrirBase(vers(this.nom, 'djam_serveur'));
     this.app = creerServeur({ baseRepond: async () => {}, journal: (l) => this.journal.push(l) });
     brancherComptes(this.app, this.base, new Limites());

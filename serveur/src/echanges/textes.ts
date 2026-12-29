@@ -38,11 +38,27 @@ const suites = (t: string) => {
   const mots = t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
   return new Set(mots.slice(0, Math.max(0, mots.length - SUITE + 1)).map((_, i) => mots.slice(i, i + SUITE).join(' ')));
 };
-/** Vrai si `autre` recopie au moins six mots de suite que l'autrice vient de retirer. */
-export function reprend(ancien: string, nouveau: string, autre: string): boolean {
+export type VersionDatee = { texte: string; le: Date };
+const premieres = (versions: VersionDatee[]) => {
+  const m = new Map<string, number>();
+  for (const v of versions) for (const x of suites(v.texte)) m.set(x, Math.min(m.get(x) ?? Infinity, v.le.getTime()));
+  return m;
+};
+/**
+ * Dit si le texte actuel d'une autre personne recopie au moins six mots de suite que l'autrice vient de retirer.
+ * Seule compte une copie écrite APRÈS l'original : sinon, recopier quelqu'un puis s'effacer suffirait à cacher son texte.
+ */
+export function chercheurDeReprises(ancien: string, nouveau: string, miennes: VersionDatee[]): (autre: VersionDatee[]) => boolean {
   const restees = suites(nouveau);
+  const originales = premieres(miennes);
   const retirees = [...suites(ancien)].filter((x) => !restees.has(x));
-  if (!retirees.length) return false;
-  const la = suites(autre);
-  return retirees.some((x) => la.has(x));
+  return (autre) => {
+    const actuel = autre.at(-1);
+    if (!retirees.length || !actuel) return false;
+    const la = suites(actuel.texte);
+    const communes = retirees.filter((x) => la.has(x));
+    if (!communes.length) return false;
+    const siennes = premieres(autre);
+    return communes.some((x) => originales.get(x)! < siennes.get(x)!);
+  };
 }

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
 import { cacherReprises } from '../src/echanges/commun.ts';
-import { nettoyerTexte, reprend } from '../src/echanges/textes.ts';
+import { nettoyerTexte, chercheurDeReprises } from '../src/echanges/textes.ts';
 import { Monde, type Compte } from './monde.ts';
 import { code } from './outils.ts';
 
@@ -157,7 +157,9 @@ test('reprise : une réponse qui recopie un passage supprimé ou modifié est ca
   await m.appel('PUT', `/v1/moi/contributions/${p}`, a, { titre: null, texte: 'Je travaille en ville. Voilà.', version: 1 });
   assert.deepEqual((await lire(d, p)).corps.reponses.map((x: { id: string }) => x.id), [libre]);
   assert.equal((await m.sql('SELECT attention FROM communaute.contribution WHERE id = $1', [copie])).rows[0].attention, 'reprise');
-  assert.equal(reprend('un deux trois quatre cinq', '', 'un deux trois quatre cinq'), false);
+  const v = (texte: string, jour: number) => [{ texte, le: new Date(jour) }];
+  assert.equal(chercheurDeReprises('un deux trois quatre cinq', '', v('un deux trois quatre cinq', 1))(v('un deux trois quatre cinq', 2)), false);
+  assert.equal(chercheurDeReprises('un deux trois quatre cinq six', '', v('un deux trois quatre cinq six', 1))(v('un deux trois quatre cinq six', 2)), true);
   assert.equal(typeof cacherReprises, 'function');
 });
 
@@ -226,4 +228,20 @@ test('export : ses textes et leurs versions, rien des autres ; journal : aucun t
 test('base : le serveur ne peut ni effacer un texte librement, ni se donner un rôle, ni lire le journal des suppressions', async () => {
   for (const q of ['DELETE FROM communaute.contribution', 'DELETE FROM communaute.version', 'DELETE FROM communaute.signalement', 'DELETE FROM communaute.decision', "INSERT INTO communaute.equipe (compte_id, role) SELECT id, 'responsable' FROM communaute.compte", "UPDATE communaute.equipe SET role = 'responsable'", 'SELECT * FROM communaute.journal_suppression', 'UPDATE communaute.contribution SET auteur = NULL', 'SELECT communaute.donner_role()'])
     await assert.rejects(m.base.query(q), (e: { code?: string }) => ['42501', '0A000'].includes(e.code ?? ''), q);
+});
+
+test('reprise : recopier le texte d’une autre puis l’effacer ne cache jamais l’original', async () => {
+  const awa = await m.compte('adulte'), pirate = await m.compte('adulte'), fidele = await m.compte('adulte');
+  const phrase = 'chaque dimanche je prépare une grande tisane pour toute la semaine';
+  const fil = await m.publier(pirate, { texte: 'Vos habitudes du dimanche ?' });
+  const original = await m.repondre(awa, fil, { texte: `Chez moi, ${phrase}.` });
+  const etat = async (id: string) => (await m.sql('SELECT etat FROM communaute.contribution WHERE id = $1', [id])).rows[0].etat;
+  // La publication est plus ancienne que la réponse, mais le passage y arrive après.
+  assert.equal((await m.appel('PUT', `/v1/moi/contributions/${fil}`, pirate, { titre: null, texte: `Vos habitudes ? ${phrase}.`, version: 1 })).statut, 200);
+  const copie = await m.repondre(fidele, fil, { texte: `Moi aussi, ${phrase} !` });
+  // Même si l'autrice de l'original corrige sa réponse ensuite.
+  assert.equal((await m.appel('PUT', `/v1/moi/contributions/${original}`, awa, { titre: null, texte: `Chez moi aussi, ${phrase}.`, version: 1 })).statut, 200);
+  assert.equal((await m.appel('PUT', `/v1/moi/contributions/${fil}`, pirate, { titre: null, texte: 'Vos habitudes ?', version: 2 })).statut, 200);
+  assert.equal(await etat(original), 'visible');
+  assert.equal(await etat(copie), 'en_attente');
 });

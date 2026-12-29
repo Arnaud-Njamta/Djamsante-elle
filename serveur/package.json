@@ -13,11 +13,13 @@
     "base:effacer": "docker compose --env-file .env.local down --volumes",
     "migrer": "node --env-file=.env.local src/migrer.ts",
     "inviter": "node --env-file=.env.local src/inviter.ts",
+    "journal": "node --env-file=.env.local src/restaurer.ts journal",
+    "rejouer": "node --env-file=.env.local src/restaurer.ts rejouer",
     "essayer": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=.env.local essais/parcours.ts",
     "demarrer": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=.env.local src/demarrage.ts",
     "demarrer:wifi": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=.env.local src/demarrage.ts --wifi",
     "test": "node --env-file-if-exists=.env.local --test --test-concurrency=1 tests/*.test.ts",
-    "test:sans-base": "node --test tests/reglages.test.ts tests/reseau.test.ts tests/http.test.ts tests/limites.test.ts tests/droits.test.ts tests/separation.test.ts",
+    "test:sans-base": "node --test tests/reglages.test.ts tests/reseau.test.ts tests/http.test.ts tests/limites.test.ts tests/debit.test.ts tests/droits.test.ts tests/separation.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

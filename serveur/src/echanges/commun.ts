@@ -2,7 +2,7 @@
 import type pg from 'pg';
 import { Refus, type Moi } from '../comptes/comptes.ts';
 import type { Sujet } from '../droits/droits.ts';
-import { empreinteVersion, examiner, nettoyerTexte, reprend } from './textes.ts';
+import { chercheurDeReprises, empreinteVersion, examiner, nettoyerTexte } from './textes.ts';
 
 export type Genre = 'publication' | 'reponse' | 'message';
 export type Etat = 'visible' | 'en_attente' | 'retiree' | 'supprimee';
@@ -98,12 +98,16 @@ export async function ecrire(c: pg.PoolClient, moi: Moi, n: Nouvelle): Promise<{
  * Si une réponse en recopie un passage, elle est cachée et relue par une modératrice ; les autres restent en place.
  */
 export async function cacherReprises(c: pg.PoolClient, moi: Moi, l: { id: string; genre: Genre; fil: string | null; salon_id: string | null; ordre: string; titre: string | null; texte: string | null }, nouveau: string) {
-  const ancien = `${l.titre ?? ''}\n${l.texte ?? ''}`;
-  const autres = (await c.query<{ id: string; texte: string }>(
-    `SELECT k.id, concat_ws(E'\\n', v.titre, v.texte) AS texte FROM communaute.contribution k JOIN communaute.version v ON v.contribution_id = k.id AND v.numero = k.version
-      WHERE k.etat = 'visible' AND k.auteur <> $1 AND k.ordre > $2 AND CASE WHEN $3::uuid IS NULL THEN k.fil = $4 ELSE k.salon_id = $3 END`,
-    [moi.compte, l.ordre, l.salon_id, l.fil ?? l.id],
+  const VERSIONS = `(SELECT json_agg(json_build_object('texte', concat_ws(E'\\n', v.titre, v.texte), 'le', v.le) ORDER BY v.numero) FROM communaute.version v WHERE v.contribution_id = k.id) AS versions`;
+  type Brute = { id: string; versions: { texte: string; le: string }[] };
+  const dater = (b: Brute) => b.versions.map((v) => ({ texte: v.texte, le: new Date(v.le) }));
+  const moiMeme = (await c.query<Brute>(`SELECT k.id, ${VERSIONS} FROM communaute.contribution k WHERE k.id = $1`, [l.id])).rows[0]!;
+  const reprend = chercheurDeReprises(`${l.titre ?? ''}\n${l.texte ?? ''}`, nouveau, dater(moiMeme));
+  const autres = (await c.query<Brute>(
+    `SELECT k.id, ${VERSIONS} FROM communaute.contribution k
+      WHERE k.etat = 'visible' AND k.auteur <> $1 AND k.id <> $2 AND CASE WHEN $3::uuid IS NULL THEN $4 IN (k.fil, k.id) ELSE k.salon_id = $3 END`,
+    [moi.compte, l.id, l.salon_id, l.fil ?? l.id],
   )).rows;
-  const ids = autres.filter((a) => reprend(ancien, nouveau, a.texte)).map((a) => a.id);
+  const ids = autres.filter((a) => reprend(dater(a))).map((a) => a.id);
   if (ids.length) await c.query("UPDATE communaute.contribution SET etat = 'en_attente', attention = 'reprise' WHERE id = ANY($1)", [ids]);
 }

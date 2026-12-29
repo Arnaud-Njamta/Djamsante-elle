@@ -173,33 +173,53 @@ CREATE TABLE communaute.suspension (
 CREATE INDEX ON communaute.suspension (compte_id, fin);
 
 -- Suppression ----------------------------------------------------------------------------------------
--- Après une restauration de sauvegarde, cette liste permet d'effacer de nouveau ce qui l'avait été. Aucun texte.
+-- Une sauvegarde restaurée fait revenir des textes supprimés, corrigés ou retirés depuis. Cette liste, copiée à part
+-- (npm run journal), permet de les faire disparaître de nouveau (npm run rejouer). Aucun texte, aucun nom.
 CREATE TABLE communaute.journal_suppression (
-  objet text NOT NULL CHECK (objet IN ('compte', 'contribution')),
+  objet text NOT NULL CHECK (objet IN ('compte', 'contribution', 'modification', 'retrait')),
   id uuid NOT NULL,
+  version int CHECK ((version IS NOT NULL) = (objet IN ('modification', 'retrait'))),
   le timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (objet, id)
 );
-
--- Efface une contribution de la personne connectée, ou toutes. Les réponses des autres restent.
--- Une place vide subsiste seulement si d'autres ont répondu ; elle ne contient ni texte, ni autrice.
-CREATE FUNCTION communaute.effacer_contributions(connexion bytea, cible uuid DEFAULT NULL) RETURNS int
+CREATE FUNCTION communaute.noter_retrait() RETURNS trigger
   LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
   AS $$
+    BEGIN
+      IF NEW.version > OLD.version THEN
+        INSERT INTO communaute.journal_suppression (objet, id, version) VALUES ('modification', NEW.id, NEW.version)
+          ON CONFLICT (objet, id) DO UPDATE SET version = EXCLUDED.version, le = now();
+      END IF;
+      IF NEW.etat = 'retiree' AND OLD.etat <> 'retiree' THEN
+        INSERT INTO communaute.journal_suppression (objet, id, version) VALUES ('retrait', NEW.id, NEW.version)
+          ON CONFLICT (objet, id) DO UPDATE SET version = EXCLUDED.version, le = now();
+      ELSIF OLD.etat = 'retiree' AND NEW.etat <> 'retiree' THEN
+        DELETE FROM communaute.journal_suppression WHERE objet = 'retrait' AND id = NEW.id;
+      END IF;
+      RETURN NULL;
+    END
+  $$;
+REVOKE ALL ON FUNCTION communaute.noter_retrait() FROM PUBLIC;
+CREATE TRIGGER noter_retrait AFTER UPDATE OF version, etat ON communaute.contribution FOR EACH ROW EXECUTE FUNCTION communaute.noter_retrait();
+
+-- Vide des contributions. Les réponses des autres restent.
+-- Une place vide subsiste seulement si d'autres ont répondu ; elle ne contient ni texte, ni autrice.
+-- Jamais accessible au serveur : il passe par effacer_contributions, limitée à la personne connectée.
+CREATE FUNCTION communaute.vider_contributions(cibles uuid[]) RETURNS int
+  LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp
+  AS $$
     DECLARE
-      moi uuid;
       ids uuid[];
     BEGIN
-      SELECT compte_id INTO moi FROM communaute.session WHERE empreinte = connexion;
-      IF moi IS NULL THEN RETURN 0; END IF;
       WITH fait AS (
         UPDATE communaute.contribution SET etat = 'supprimee', auteur = NULL, attention = NULL, anonyme = false
-         WHERE auteur = moi AND (cible IS NULL OR id = cible) RETURNING id)
+         WHERE id = ANY(cibles) AND etat <> 'supprimee' RETURNING id)
       SELECT coalesce(array_agg(id), '{}') INTO ids FROM fait;
       DELETE FROM communaute.version WHERE contribution_id = ANY(ids);
       DELETE FROM communaute.reaction WHERE contribution_id = ANY(ids);
       DELETE FROM communaute.signalement WHERE contribution_id = ANY(ids);
       DELETE FROM communaute.decision WHERE contribution_id = ANY(ids);
+      DELETE FROM communaute.journal_suppression WHERE objet IN ('modification', 'retrait') AND id = ANY(ids);
       INSERT INTO communaute.journal_suppression (objet, id) SELECT 'contribution', unnest(ids) ON CONFLICT DO NOTHING;
       DELETE FROM communaute.contribution WHERE etat = 'supprimee' AND genre = 'message';
       DELETE FROM communaute.contribution WHERE etat = 'supprimee' AND genre = 'reponse' AND repond_a IS NOT NULL;
@@ -209,6 +229,16 @@ CREATE FUNCTION communaute.effacer_contributions(connexion bytea, cible uuid DEF
         AND NOT EXISTS (SELECT 1 FROM communaute.contribution x WHERE x.fil = c.id);
       RETURN cardinality(ids);
     END
+  $$;
+REVOKE ALL ON FUNCTION communaute.vider_contributions(uuid[]) FROM PUBLIC;
+
+-- Efface une contribution de la personne connectée, ou toutes.
+CREATE FUNCTION communaute.effacer_contributions(connexion bytea, cible uuid DEFAULT NULL) RETURNS int
+  LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+  AS $$
+    SELECT communaute.vider_contributions(ARRAY(
+      SELECT c.id FROM communaute.contribution c JOIN communaute.session s ON s.compte_id = c.auteur
+       WHERE s.empreinte = connexion AND (cible IS NULL OR c.id = cible)))
   $$;
 REVOKE ALL ON FUNCTION communaute.effacer_contributions(bytea, uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION communaute.effacer_contributions(bytea, uuid) TO djam_serveur;
