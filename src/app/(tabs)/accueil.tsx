@@ -16,6 +16,7 @@ import { espaceFor } from '../../community/moderation.ts';
 import { visibleMagazine } from '../../content/magazine';
 import { QuestionTeaser } from '../../ui/community';
 import { SectionTitle } from '../../ui/kit';
+import { PUBLIQUE } from '../../version.ts';
 import { MagCard } from '../../ui/MagCard';
 
 function salut(h: number, a: { matin: string; apresMidi: string; soir: string }) {
@@ -122,9 +123,9 @@ function Accueil() {
         </>
       ) : null}
 
-      {DEMONSTRATION && !s.discret && espace ? <QuestionTeaser espace={espace} /> : null}
+      {DEMONSTRATION && !PUBLIQUE && !s.discret && espace ? <QuestionTeaser espace={espace} /> : null}
 
-      {!DEMONSTRATION ? (
+      {PUBLIQUE ? null : !DEMONSTRATION ? (
         <Card>
           <Txt variant="h2">{so.accueil.communaute}</Txt>
           <Txt variant="muted">{t.compte.accueil}</Txt>

@@ -188,6 +188,7 @@ export const socialEn: typeof socialFr = {
     eyebrow: 'The magazine',
     titre: 'Discover',
     sousTitre: 'Features, interviews and practical tips. These samples are not yet reviewed by health professionals.',
+    sousTitrePublic: 'Short texts to understand your body. They are not yet reviewed by health professionals.',
     formats: { dossier: 'Feature', article: 'Article', interview: 'Interview', infographie: 'Infographic', temoignage: 'Story', conseil: 'Practical tip' },
     categories: { cycle: 'Cycle', sante: 'Health', corps: 'My body', bien_etre: 'Well-being', conseils: 'Practical tips', societe: 'Society' },
     une: 'Top story',

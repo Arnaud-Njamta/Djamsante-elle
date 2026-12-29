@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "DjamSanté Femme (preuve)",
+    "name": "DjamSanté Femme",
     "slug": "djamsante-femme",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "cm.djamsante.femme.preuve"
@@ -40,7 +40,15 @@
       "expo-secure-store",
       "expo-font",
       "expo-sharing",
-      "expo-image"
+      "expo-image",
+      "./outils/sansPushDistant.js",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#5034A3"
+        }
+      ]
     ],
     "scheme": "djamsantefemme"
   }

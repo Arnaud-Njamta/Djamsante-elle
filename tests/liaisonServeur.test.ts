@@ -132,6 +132,6 @@ test('santé : aucun écran du compte n’ouvre la base, le journal ou le profil
 
 test('mode serveur : les écrans de démonstration sont fermés et l’accueil ne les propose plus', () => {
   const racine = lire('app/_layout.tsx');
-  assert.match(racine, /<Stack\.Protected guard=\{DEMONSTRATION\}>/);
+  assert.match(racine, /<Stack\.Protected guard=\{DEMONSTRATION && !PUBLIQUE\}>/);
   for (const r of ['cercle/[id]', 'publication/[id]', 'signaler/[id]', 'on-en-parle', 'publier', 'publication-envoyee', 'profil-communaute', 'enregistrements', 'admin']) assert.ok(racine.includes(`'${r}'`), r);
 });

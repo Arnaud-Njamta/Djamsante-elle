@@ -1,6 +1,6 @@
 // Communauté (M12) : « Les voix », « Cercles », « On en parle ? ». Deux espaces étanches selon l'âge,
 // pensés chacun pour leur public : ludique et très protégé pour les 13-17 ans, sobre pour les adultes.
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { CercleCard, CommunityHero, QuestionTeaser } from '../../ui/community';
 import { Text, View } from 'react-native';
@@ -12,6 +12,7 @@ import { useSession } from '../../state/session';
 import { EspaceEnLigne } from '../../ui/EspaceEnLigne';
 import { Pile } from '../../ui/compte';
 import { ListeSalons } from '../../ui/ListeSalons';
+import { PUBLIQUE } from '../../version.ts';
 import { CommunityProfileForm } from '../../ui/CommunityProfileForm';
 import { Button, Card, Grid, IconButton, Note, Screen, TopBar, Txt } from '../../ui/components';
 
@@ -169,6 +170,7 @@ function Communaute() {
 }
 
 export default function CommunauteTab() {
+  if (PUBLIQUE) return <Redirect href="/accueil" />;
   return (
     <PrivateGate>
       {DEMONSTRATION ? <Communaute /> : <EspaceEnLigne />}

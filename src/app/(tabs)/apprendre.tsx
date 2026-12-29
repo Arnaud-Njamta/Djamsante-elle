@@ -15,6 +15,7 @@ import { Chip, HScroll, SectionTitle } from '../../ui/kit';
 import { useLayout } from '../../ui/layout';
 import { DossierCard, MagCard } from '../../ui/MagCard';
 import { AuthorLine } from '../../ui/PostCard';
+import { PUBLIQUE } from '../../version.ts';
 import { editorial, font, radius } from '../../ui/theme';
 
 const THEME_ICON: Record<Theme, IconName> = { premieres_regles: 'star', cycle: 'refresh-cw', douleurs: 'activity', hygiene: 'droplet', sante: 'heart', bien_etre: 'sun', parent: 'users' };
@@ -30,6 +31,7 @@ export default function Magazine() {
   const [theme, setTheme] = useState<Theme | 'tous'>('tous');
   const [temoignages, setTemoignages] = useState<Publication[]>([]);
   useEffect(() => {
+    if (PUBLIQUE) return;
     community.articles().then(setTemoignages).catch(() => {});
   }, []);
 
@@ -58,7 +60,7 @@ export default function Magazine() {
       <Text accessibilityRole="header" style={{ fontFamily: editorial.bold, fontSize: L.tablet ? 48 : 36, lineHeight: L.tablet ? 54 : 42, letterSpacing: -0.6, color: p.ink }}>
         {m.titre}
       </Text>
-      <Txt variant="muted">{m.sousTitre}</Txt>
+      <Txt variant="muted">{PUBLIQUE ? m.sousTitrePublic : m.sousTitre}</Txt>
       {lang === 'en' ? <Note icon="globe">{m.langue}</Note> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: p.line, borderRadius: radius.chip, backgroundColor: p.surface, paddingHorizontal: 14 }}>
         <Feather name="search" size={18} color={p.muted} />
@@ -72,12 +74,12 @@ export default function Magazine() {
         />
         {q ? <Feather name="x" size={18} color={p.muted} onPress={() => setQ('')} accessibilityLabel={t.social.actions.fermer} /> : null}
       </View>
-      <HScroll>
+      {PUBLIQUE ? null : <HScroll>
         <Chip label={t.social.tout} on={!cat} onPress={() => setCat(null)} />
         {CATS.map((c) => (
           <Chip key={c} label={m.categories[c]} on={cat === c} onPress={() => setCat(cat === c ? null : c)} />
         ))}
-      </HScroll>
+      </HScroll>}
 
       {filtering ? (
         <>
@@ -90,14 +92,14 @@ export default function Magazine() {
         <>
           {une ? <MagCard item={une} layout="une" /> : null}
 
-          <SectionTitle title={m.dossiers} />
+          {PUBLIQUE ? null : <SectionTitle title={m.dossiers} />}
           <HScroll gap={14}>
-            {DOSSIERS.map((d) => (
+            {(PUBLIQUE ? [] : DOSSIERS).map((d) => (
               <DossierCard key={d.id} d={d} width={dossierW} />
             ))}
           </HScroll>
 
-          <SectionTitle title={m.selection} />
+          {selection.length ? <SectionTitle title={m.selection} /> : null}
           <Grid cols={cols}>
             {selection.map((x) => (
               <MagCard key={x.id} item={x} />

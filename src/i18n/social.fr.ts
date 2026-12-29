@@ -188,6 +188,7 @@ export const socialFr = {
     eyebrow: 'Le magazine',
     titre: 'À découvrir',
     sousTitre: 'Dossiers, interviews et conseils pratiques. Ces contenus d’exemple ne sont pas encore relus par des professionnelles de santé.',
+    sousTitrePublic: 'Des textes courts pour comprendre ton corps. Ils ne sont pas encore relus par des professionnelles de santé.',
     formats: { dossier: 'Dossier', article: 'Article', interview: 'Interview', infographie: 'Infographie', temoignage: 'Témoignage', conseil: 'Conseil pratique' },
     categories: { cycle: 'Cycle', sante: 'Santé', corps: 'Mon corps', bien_etre: 'Bien-être', conseils: 'Conseils pratiques', societe: 'Société' },
     une: 'À la une',

@@ -1,5 +1,7 @@
 // Magazine « À découvrir » (M13). Contenus d'EXEMPLE en français, à faire relire, signer et dater par le
 // comité médical avant toute publication réelle. Pas de marque, pas de médicament avec dosage.
+import { PUBLIQUE } from '../version.ts';
+
 export type Format = 'dossier' | 'article' | 'interview' | 'infographie' | 'temoignage' | 'conseil';
 export type Categorie = 'cycle' | 'sante' | 'corps' | 'bien_etre' | 'conseils' | 'societe';
 export type Audience = 'tous' | 'ado' | 'adulte';
@@ -235,5 +237,6 @@ export const dossierOf = (itemId: string) => DOSSIERS.find((d) => d.items.includ
 
 /** Contenus adaptés au profil : les contenus « adultes » ne sont montrés qu'aux adultes identifiées. */
 export function visibleMagazine(adulte: boolean) {
-  return MAGAZINE.filter((m) => m.audience !== 'adulte' || adulte);
+  // Contenus d'exemple : aucun dans la version des magasins, tant que le comité médical n'a rien signé.
+  return PUBLIQUE ? [] : MAGAZINE.filter((m) => m.audience !== 'adulte' || adulte);
 }

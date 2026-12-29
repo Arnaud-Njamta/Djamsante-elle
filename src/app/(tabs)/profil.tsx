@@ -6,6 +6,7 @@ import { Alert, Share, View } from 'react-native';
 import { SITUATIONS, type Situation } from '../../domain/prevision.ts';
 import { classifyProfile, type PremieresRegles } from '../../domain/profile.ts';
 import type { Lang } from '../../i18n/index.ts';
+import { PUBLIQUE } from '../../version.ts';
 import { DEMONSTRATION } from '../../state/compte';
 import { useSession } from '../../state/session';
 import { Button, Card, Choice, Divider, Note, Pill, Screen, ToggleRow, TopBar, Txt } from '../../ui/components';
@@ -25,7 +26,7 @@ const SCENARIOS: { id: Scenario; label: string }[] = [
 /** Panneau de démonstration (prototype seulement) : scénarios réseau, design system, espace modération. */
 function PrototypePanel() {
   const [sc, setSc] = useState<Scenario>(community.scenario);
-  if (!community.demo) return null;
+  if (!community.demo || PUBLIQUE) return null;
   // Avec un serveur d'essai, les écrans remplis de messages inventés sont fermés : seul le design system reste.
   if (!DEMONSTRATION) return <Button label="Design system" kind="secondary" icon="layers" onPress={() => router.push('/design-system')} />;
   return (
@@ -225,7 +226,8 @@ export default function Profil() {
         <ToggleRow title={pr.discret} subtitle={pr.discretSous} value={s.discret} onChange={(v) => s.setDiscret(v)} />
       </Card>
 
-      {s.unlocked ? (
+      {/* Deux options pas encore construites : elles ne s'affichent pas dans la version des magasins. */}
+      {s.unlocked && !PUBLIQUE ? (
         <Card>
           <Txt variant="h2">{pr.consentements}</Txt>
           <ToggleRow title={pr.ia} subtitle={pr.iaSous} value={false} onChange={() => {}} disabled />
@@ -235,6 +237,7 @@ export default function Profil() {
 
       <Card>
         <Txt variant="h2">{pr.donnees}</Txt>
+        <Button label={t.confidentialite.bouton} kind="secondary" icon="shield" onPress={() => router.push('/confidentialite')} />
         {s.unlocked ? (
           <>
             <Button label={t.suivi.rappels.bouton} kind="secondary" icon="bell" onPress={() => router.push('/rappels')} />

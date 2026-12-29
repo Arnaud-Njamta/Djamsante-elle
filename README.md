@@ -29,6 +29,16 @@ npx expo prebuild --platform android
 npx expo run:android
 ```
 
+## Trois façons de lancer l'application
+
+| Lancement | Communauté | Contenus d'exemple |
+|---|---|---|
+| `npx expo start` | Démonstration sur le téléphone, rien n'est envoyé | Oui, marqués « Exemple » |
+| Avec `EXPO_PUBLIC_COMMUNAUTE_URL` (voir `serveur/README.md`) | Vrai serveur sur ton PC, comptes fictifs | Magazine seulement |
+| Profil EAS `production` (`EXPO_PUBLIC_VERSION=publique`) | Absente | Absents |
+
+La mise en ligne est décrite dans [docs/deploiement.md](docs/deploiement.md). Rien n'est publié aujourd'hui.
+
 ## Vérifications
 
 ```
@@ -41,7 +51,7 @@ npm run typecheck  # vérification des types
 | Dossier | Contenu |
 |---|---|
 | `src/app` | Écrans (Expo Router) |
-| `src/domain` | Règles métier : cycles, fourchette, profils, signaux (section 5 du cahier des charges) |
+| `src/domain` | Règles métier : cycles, prévision adaptative, phases, motifs, rappels, bilan, profils, signaux |
 | `src/data` | Schéma et accès aux données (sera rebranché sur l'API DjamSanté) |
 | `src/security` | Clé de données, code (Argon2id), phrase de récupération, verrouillage, effacement |
 | `src/platform` | Adaptateurs Expo (SecureStore, SQLite, aléa) |

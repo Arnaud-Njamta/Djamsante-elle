@@ -8,6 +8,7 @@ import { ActivityIndicator, Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DEMONSTRATION } from '../state/compte';
 import { SessionProvider, useSession } from '../state/session';
+import { PUBLIQUE } from '../version.ts';
 import { useSynchroRappels } from '../state/synchroRappels';
 
 /** Écrans remplis de messages inventés : fermés dès que l'application parle à un vrai serveur. */
@@ -15,6 +16,9 @@ const ECRANS_DEMONSTRATION = ['cercle/[id]', 'publication/[id]', 'signaler/[id]'
 
 /** Écrans qui n'ont de sens qu'avec un serveur. Les salons (salon/…) marchent aussi en démonstration. */
 const ECRANS_EN_LIGNE = ['fil', 'equipe'];
+
+/** Contenu d'exemple et outils de l'équipe : absents de la version des magasins. */
+const ECRANS_PROTOTYPE = ['salon', 'magazine/[id]', 'dossier/[id]', 'actualite/[id]', 'design-system', 'preuve'];
 
 function Root() {
   const s = useSession();
@@ -33,8 +37,13 @@ function Root() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: s.palette.paper } }}>
         <Stack.Screen name="ressenti" options={{ presentation: 'modal' }} />
         <Stack.Screen name="aide" options={{ presentation: 'modal' }} />
-        <Stack.Protected guard={DEMONSTRATION}>
+        <Stack.Protected guard={DEMONSTRATION && !PUBLIQUE}>
           {ECRANS_DEMONSTRATION.map((name) => (
+            <Stack.Screen key={name} name={name} />
+          ))}
+        </Stack.Protected>
+        <Stack.Protected guard={!PUBLIQUE}>
+          {ECRANS_PROTOTYPE.map((name) => (
             <Stack.Screen key={name} name={name} />
           ))}
         </Stack.Protected>
